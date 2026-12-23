@@ -1,537 +1,839 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import {
-  Sparkles,
-  Calendar,
-  MapPin,
-  Volume2,
-  VolumeX,
-  RotateCcw,
-  Heart,
-  ChevronDown,
-  Check,
-  SlidersHorizontal,
-  X,
-  Plus,
-  Minus,
-  Send,
-  Clock,
-  Users,
-  Shirt
-} from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
+import * as THREE from 'three';
 
-// ============================================================
-// DEFAULT WEDDING CONFIGURATION (Editable via Customize Drawer)
-// ============================================================
-const DEFAULT_CONFIG = {
-  groom: 'Aarav',
-  bride: 'Ananya',
-  groomParents: 'Smt. Meera & Shri Rajesh Sharma',
-  brideParents: 'Smt. Kavita & Shri Vikram Verma',
-  datesDisplay: '18 – 20 February 2027',
-  weddingIso: '2027-02-20T19:00:00+05:30',
-  city: 'Udaipur, Rajasthan',
-  mainVenue: 'The Taj Lake Palace Courtyard',
-  ceremonyTimes: {
-    matapujan: '09:30 AM',
-    haldi: '11:30 AM',
-    mehndi: '04:00 PM',
-    sangeet: '07:30 PM',
-    baraat: '05:30 PM',
-    reception: '08:00 PM'
-  }
+/* ============================================================================
+   EDITABLE WEDDING CONFIGURATION
+   Update dates, venues, Google Maps links, or photo URLs right here in 10 sec!
+   ============================================================================ */
+const DEFAULT_WEDDING_CONFIG = {
+  groom: 'Shubham',
+  bride: 'Yogita',
+  monogram: 'S & Y',
+  tagline: 'Two souls, one timeless journey of love & laughter',
+  blessingLine: '|| Shree Ganeshaya Namah ||',
+  dateDisplay: '14 February 2027',
+  weddingIsoDate: '2027-02-14T19:00:00+05:30',
+  city: 'Bhopal, Madhya Pradesh',
+  mainVenue: 'The Courtyard Heritage Gardens',
+  groomFamily: 'With warm blessings from the family of Shri & Smt. Sharma',
+  brideFamily: 'Together with the loving family of Shri & Smt. Verma',
+  // Drop real image URLs (e.g. '/photos/couple1.jpg' or https://...) here anytime.
+  // When empty string, graceful botanical SVG artwork is displayed with zero errors.
+  couplePhotos: {
+    heroPortrait: '',
+    moments: [
+      { url: '', caption: 'The First Smile', subtitle: 'Where forever quietly began' },
+      { url: '', caption: 'Promise of Togetherness', subtitle: 'Hand in hand through every season' },
+      { url: '', caption: 'Shubham & Yogita', subtitle: 'Counting down to our big day' },
+    ],
+  },
 };
 
-// ============================================================
-// CEREMONIES DATA (Distinct Fancy Font & Royal Color Theme)
-// ============================================================
 const CEREMONIES = [
   {
     id: 'matapujan',
     title: 'Mata Pujan',
-    subtitle: 'Sacred Blessings & Auspicious Beginnings',
     fontClass: 'font-pinyon',
-    accent: '#e06d53',
-    accentSoft: 'rgba(224, 109, 83, 0.2)',
-    bgHex: '#2c0d0c',
-    fogHex: '#3b110f',
-    date: '18 February 2027',
-    isoStart: '20270218T093000',
-    isoEnd: '20270218T113000',
-    venue: 'Ganesh Mandir Mandapam',
-    dressCode: 'Traditional Crimson or Ivory Silk',
-    icon: '🪔',
-    description:
-      'Invoke divine grace and ancestral blessings with sacred Vedic chants, marigold garlands, and warm earthen diyas as our families unite.'
+    date: '12 February 2027',
+    time: '09:30 AM',
+    venue: 'Sacred Family Courtyard',
+    mapUrl: 'https://maps.google.com/?q=Bhopal+Madhya+Pradesh',
+    attire: 'Traditional Cream & Gold',
+    note: 'Seeking divine grace, auspicious blessings, and the warmth of our elders as our sacred celebrations begin.',
+    bgTint: 'bg-[#FCF8EE]',
+    accentHex: '#C5A059',
+    badgeBg: 'bg-[#F3E9D2]',
+    badgeText: 'text-[#6A5222]',
+    motif: 'diya',
   },
   {
     id: 'haldi',
     title: 'Haldi',
-    subtitle: 'Sunlit Turmeric & Marigold Joy',
     fontClass: 'font-great-vibes',
-    accent: '#e5b84b',
-    accentSoft: 'rgba(229, 184, 75, 0.22)',
-    bgHex: '#2b1e07',
-    fogHex: '#3b290a',
-    date: '18 February 2027',
-    isoStart: '20270218T113000',
-    isoEnd: '20270218T140000',
-    venue: 'Surya Courtyard Lawn',
-    dressCode: 'Shades of Mustard, Marigold & Pearl',
-    icon: '🌼',
-    description:
-      'A sunlit morning of laughter, floral showers, organic haldi rituals, and soulful folk melodies beneath golden drapes.'
+    date: '12 February 2027',
+    time: '12:00 PM',
+    venue: 'Sunlit Marigold Lawn',
+    mapUrl: 'https://maps.google.com/?q=Bhopal+Madhya+Pradesh',
+    attire: 'Sunshine Yellow & Ivory',
+    note: 'A radiant morning filled with golden turmeric, joyful laughter, marigold showers, and sunlit memories.',
+    bgTint: 'bg-[#FEF9E7]',
+    accentHex: '#D8A328',
+    badgeBg: 'bg-[#FAEDC3]',
+    badgeText: 'text-[#7A5908]',
+    motif: 'marigold',
   },
   {
     id: 'mehndi',
     title: 'Mehndi',
-    subtitle: 'Emerald Botanicals & Henna Artistry',
     fontClass: 'font-alex-brush',
-    accent: '#4da885',
-    accentSoft: 'rgba(77, 168, 133, 0.2)',
-    bgHex: '#07241c',
-    fogHex: '#0b3328',
-    date: '19 February 2027',
-    isoStart: '20270219T160000',
-    isoEnd: '20270219T190000',
-    venue: 'Bagh-e-Khas Garden Terrace',
-    dressCode: 'Emerald Green, Sage & Antique Gold',
-    icon: '🌿',
-    description:
-      'Intricate bridal henna, acoustic sitar harmonies, artisanal mocktails, and vibrant bazaar vibes in a lush royal garden.'
+    date: '13 February 2027',
+    time: '03:30 PM',
+    venue: 'Botanical Sage Veranda',
+    mapUrl: 'https://maps.google.com/?q=Bhopal+Madhya+Pradesh',
+    attire: 'Pastel Green & Floral',
+    note: 'Delicate henna swirls, fresh jasmine breezes, soulful folk melodies, and sweet afternoon conversations.',
+    bgTint: 'bg-[#F1F7F0]',
+    accentHex: '#6F9270',
+    badgeBg: 'bg-[#DCE8D8]',
+    badgeText: 'text-[#2E4C32]',
+    motif: 'leaf',
   },
   {
     id: 'sangeet',
     title: 'Sangeet',
-    subtitle: 'Starry Night of Music & Celebration',
     fontClass: 'font-great-vibes',
-    accent: '#b692f6',
-    accentSoft: 'rgba(182, 146, 246, 0.2)',
-    bgHex: '#130c29',
-    fogHex: '#1d123d',
-    date: '19 February 2027',
-    isoStart: '20270219T193000',
-    isoEnd: '20270220T000000',
-    venue: 'Chandra Mahal Ballroom',
-    dressCode: 'Glamorous Cocktail, Sequins & Velvet',
-    icon: '✨',
-    description:
-      'An electrifying evening under crystal chandeliers featuring family dance performances, live Sufi fusion, and champagne toasts.'
+    date: '13 February 2027',
+    time: '07:30 PM',
+    venue: 'Champagne Glass Pavilion',
+    mapUrl: 'https://maps.google.com/?q=Bhopal+Madhya+Pradesh',
+    attire: 'Champagne, Sage & Glam',
+    note: 'An enchanting evening of music, choreographed love stories, twinkling lights, and endless dancing.',
+    bgTint: 'bg-[#F5F2F9]',
+    accentHex: '#9C82B8',
+    badgeBg: 'bg-[#EAE2F3]',
+    badgeText: 'text-[#4F3B68]',
+    motif: 'star',
   },
   {
     id: 'baraat',
     title: 'Baraat',
-    subtitle: 'The Royal Procession & Grand Arrival',
     fontClass: 'font-pinyon',
-    accent: '#d9536f',
-    accentSoft: 'rgba(217, 83, 111, 0.22)',
-    bgHex: '#2b0813',
-    fogHex: '#3d0b1b',
-    date: '20 February 2027',
-    isoStart: '20270220T173000',
-    isoEnd: '20270220T193000',
-    venue: 'Royal Heritage Promenade',
-    dressCode: 'Regal Sherwanis, Lehengas & Safas',
-    icon: '🎺',
-    description:
-      'Join the jubilant procession led by royal dhol, brass bands, and vintage chandeliers as the groom arrives to claim his bride.'
+    date: '14 February 2027',
+    time: '05:00 PM',
+    venue: 'Heritage Rose Avenue',
+    mapUrl: 'https://maps.google.com/?q=Bhopal+Madhya+Pradesh',
+    attire: 'Royal Pastel & Safa',
+    note: 'Vibrant dhol rhythms, rose-petal swirls, and joyous celebration as Shubham arrives to wed Yogita.',
+    bgTint: 'bg-[#FCF2F0]',
+    accentHex: '#C98A82',
+    badgeBg: 'bg-[#F6DFDB]',
+    badgeText: 'text-[#733D37]',
+    motif: 'lotus',
   },
   {
     id: 'reception',
     title: 'Reception',
-    subtitle: 'Pearl & Champagne Evening Gala',
     fontClass: 'font-alex-brush',
-    accent: '#e2c992',
-    accentSoft: 'rgba(226, 201, 146, 0.2)',
-    bgHex: '#111014',
-    fogHex: '#1a1820',
-    date: '20 February 2027',
-    isoStart: '20270220T200000',
-    isoEnd: '20270221T000000',
-    venue: 'The Grand Lakefront Pavilion',
-    dressCode: 'Black Tie Indian, Champagne & Ivory',
-    icon: '🥂',
-    description:
-      'Celebrate the newlyweds with a curated royal feast, string quartet ambiance, heartfelt toasts, and shimmering lakeside fireworks.'
-  }
+    date: '14 February 2027',
+    time: '08:00 PM',
+    venue: 'The Courtyard Grand Lawn',
+    mapUrl: 'https://maps.google.com/?q=Bhopal+Madhya+Pradesh',
+    attire: 'Evening Elegance',
+    note: 'Toast under the stars with gourmet feasts, heartfelt wishes, and timeless elegance celebrating the newlyweds.',
+    bgTint: 'bg-[#F4F7F3]',
+    accentHex: '#C5A059',
+    badgeBg: 'bg-[#E2EAD9]',
+    badgeText: 'text-[#2D4530]',
+    motif: 'arch',
+  },
 ];
 
-// ============================================================
-// HELPER: Download .ics Calendar Invite
-// ============================================================
-function downloadICS(ceremony, config) {
-  const timeStr = config.ceremonyTimes[ceremony.id] || '10:00 AM';
-  const icsContent = [
+/* ============================================================================
+   HELPER: Generate & Download Real .ics Calendar Invite
+   ============================================================================ */
+function downloadWeddingICS(config) {
+  const start = new Date(config.weddingIsoDate);
+  const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+  const fmt = (d) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}/, '');
+
+  const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Royal Wedding Invite//EN',
+    'PRODID:-//Shubham and Yogita Wedding//EN',
     'BEGIN:VEVENT',
-    `SUMMARY:${ceremony.title} - ${config.groom} & ${config.bride}`,
-    `DTSTART:${ceremony.isoStart}`,
-    `DTEND:${ceremony.isoEnd}`,
-    `LOCATION:${ceremony.venue}, ${config.mainVenue}, ${config.city}`,
-    `DESCRIPTION:${ceremony.description} (Scheduled: ${timeStr}). Dress code: ${ceremony.dressCode}.`,
+    `SUMMARY:Wedding of ${config.groom} & ${config.bride}`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(end)}`,
+    `LOCATION:${config.mainVenue}, ${config.city}`,
+    `DESCRIPTION:${config.tagline}. We joyfully invite you to celebrate with us!`,
     'END:VEVENT',
-    'END:VCALENDAR'
+    'END:VCALENDAR',
   ].join('\r\n');
 
-  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${ceremony.id}-${config.groom}-${config.bride}.ics`.toLowerCase();
+  a.download = `${config.groom}-${config.bride}-Wedding.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 
-// ============================================================
-// COMPONENT: WebGL Three.js Background Scene
-// ============================================================
-function WeddingThreeScene({ activeSection }) {
+/* ============================================================================
+   TINY INLINE SVG ICONS (Zero external icon library dependency!)
+   ============================================================================ */
+const Icons = {
+  Calendar: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="3" y="4" width="18" height="18" rx="3" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  ),
+  Clock: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  ),
+  MapPin: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  ),
+  Sparkle: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 2c.7 5.2 4.8 9.3 10 10-5.2.7-9.3 4.8-10 10-.7-5.2-4.8-9.3-10-10 5.2-.7 9.3-4.8 10-10Z" />
+    </svg>
+  ),
+  ChevronDown: ({ className = 'w-5 h-5' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  ),
+  MusicOn: ({ className = 'w-5 h-5' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </svg>
+  ),
+  MusicOff: ({ className = 'w-5 h-5' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+      <path d="M3 3l18 18" />
+    </svg>
+  ),
+  Heart: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M12 21s-7.5-4.7-9.6-9.2C.9 8.4 3 4.8 6.8 4.8c2 0 3.7 1.1 5.2 2.8 1.5-1.7 3.2-2.8 5.2-2.8 3.8 0 5.9 3.6 4.4 7C19.5 16.3 12 21 12 21Z" />
+    </svg>
+  ),
+  Check: ({ className = 'w-5 h-5' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  ),
+  Share: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+    </svg>
+  ),
+  Replay: ({ className = 'w-4 h-4' }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  ),
+};
+
+/* ============================================================================
+   REUSABLE BOTANICAL INLINE SVG ARTWORK
+   (Zero downloads, razor-sharp on retina mobile screens!)
+   ============================================================================ */
+const FloralCornerSVG = memo(({ className = '', flipX = false, flipY = false }) => (
+  <svg
+    viewBox="0 0 180 180"
+    className={`pointer-events-none select-none ${className}`}
+    style={{ transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})` }}
+    aria-hidden="true"
+  >
+    {/* Soft sage eucalyptus vines */}
+    <path
+      d="M8,10 Q60,25 100,65 Q130,95 162,102"
+      fill="none"
+      stroke="#8FA98E"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M10,20 Q30,75 72,118 Q98,142 120,168"
+      fill="none"
+      stroke="#9EB69C"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+    {/* Pastel sage leaves */}
+    <ellipse cx="48" cy="24" rx="16" ry="7" transform="rotate(-22 48 24)" fill="#DCE8D8" stroke="#9AB598" strokeWidth="0.8" />
+    <ellipse cx="78" cy="40" rx="15" ry="6.5" transform="rotate(28 78 40)" fill="#C9DEC4" stroke="#8CA88B" strokeWidth="0.8" />
+    <ellipse cx="114" cy="78" rx="14" ry="6" transform="rotate(-18 114 78)" fill="#DCE8D8" stroke="#9AB598" strokeWidth="0.8" />
+    <ellipse cx="144" cy="96" rx="13" ry="5.5" transform="rotate(14 144 96)" fill="#B7CEB2" opacity="0.85" />
+    <ellipse cx="26" cy="56" rx="15" ry="6.5" transform="rotate(64 26 56)" fill="#C9DEC4" stroke="#8CA88B" strokeWidth="0.8" />
+    <ellipse cx="46" cy="90" rx="14" ry="6" transform="rotate(18 46 90)" fill="#DCE8D8" stroke="#9AB598" strokeWidth="0.8" />
+    <ellipse cx="78" cy="126" rx="13" ry="5.5" transform="rotate(52 78 126)" fill="#B7CEB2" opacity="0.8" />
+    {/* Soft blush rose blossom */}
+    <g transform="translate(36,36)">
+      <circle cx="0" cy="-10" r="10" fill="#F6DFE0" />
+      <circle cx="9" cy="-3" r="10" fill="#F3D4D6" />
+      <circle cx="6" cy="8" r="10" fill="#F8E7E8" />
+      <circle cx="-6" cy="8" r="10" fill="#F4D7D8" />
+      <circle cx="-9" cy="-3" r="10" fill="#F6DFE0" />
+      <circle cx="0" cy="0" r="6" fill="#E8B4B8" />
+      <circle cx="0" cy="0" r="2.6" fill="#DFC48A" />
+    </g>
+    {/* Creamy jasmine / mogra blossom */}
+    <g transform="translate(88,68)">
+      <circle cx="0" cy="-7" r="6.5" fill="#FFFDF8" stroke="#EADFC8" strokeWidth="0.6" />
+      <circle cx="6.5" cy="-2" r="6.5" fill="#FFFBF0" stroke="#EADFC8" strokeWidth="0.6" />
+      <circle cx="4" cy="5.5" r="6.5" fill="#FFFDF8" stroke="#EADFC8" strokeWidth="0.6" />
+      <circle cx="-4" cy="5.5" r="6.5" fill="#FFFBF0" stroke="#EADFC8" strokeWidth="0.6" />
+      <circle cx="-6.5" cy="-2" r="6.5" fill="#FFFDF8" stroke="#EADFC8" strokeWidth="0.6" />
+      <circle cx="0" cy="0" r="3" fill="#DFC48A" />
+    </g>
+    {/* Soft marigold bud */}
+    <g transform="translate(56,106)">
+      <circle cx="0" cy="0" r="8" fill="#F7D98A" />
+      <circle cx="-2" cy="-2" r="5" fill="#FBE8B2" />
+      <circle cx="1" cy="1" r="2.5" fill="#D9A338" />
+    </g>
+    {/* Delicate gold berries */}
+    <circle cx="128" cy="84" r="2.6" fill="#C5A059" opacity="0.85" />
+    <circle cx="102" cy="144" r="2.4" fill="#C5A059" opacity="0.8" />
+    <circle cx="20" cy="96" r="2.2" fill="#DFC48A" />
+  </svg>
+));
+
+const HangingToranSVG = memo(() => (
+  <svg
+    viewBox="0 0 1200 120"
+    preserveAspectRatio="xMidYMin slice"
+    className="w-full h-20 sm:h-28 md:h-32 pointer-events-none select-none"
+    aria-hidden="true"
+  >
+    {/* Delicate scalloped sage vine */}
+    <path
+      d="M0,12 Q150,74 300,12 Q450,74 600,12 Q750,74 900,12 Q1050,74 1200,12"
+      fill="none"
+      stroke="#8FA98E"
+      strokeWidth="2.2"
+    />
+    <path
+      d="M0,18 Q150,86 300,18 Q450,86 600,18 Q750,86 900,18 Q1050,86 1200,18"
+      fill="none"
+      stroke="#DFC48A"
+      strokeWidth="1.2"
+      strokeDasharray="4 6"
+    />
+    {/* Hanging blossoms along the garland */}
+    {[75, 150, 225, 375, 450, 525, 675, 750, 825, 975, 1050, 1125].map((x, idx) => {
+      const y = idx % 3 === 1 ? 56 : 42;
+      const isMarigold = idx % 2 === 0;
+      return (
+        <g key={x} transform={`translate(${x}, ${y})`}>
+          <line x1="0" y1="-26" x2="0" y2="0" stroke="#9EB69C" strokeWidth="1" />
+          <ellipse cx="-10" cy="-10" rx="9" ry="4" transform="rotate(-35 -10 -10)" fill="#C9DEC4" />
+          <ellipse cx="10" cy="-10" rx="9" ry="4" transform="rotate(35 10 -10)" fill="#DCE8D8" />
+          <circle cx="0" cy="0" r={idx % 3 === 1 ? 11 : 8.5} fill={isMarigold ? '#F7D78C' : '#F6DFE0'} />
+          <circle cx="0" cy="0" r={idx % 3 === 1 ? 6 : 4.5} fill={isMarigold ? '#FBE9BD' : '#FFFDF8'} />
+          <circle cx="0" cy="0" r="2.2" fill="#C5A059" />
+          {idx % 3 === 1 && (
+            <g transform="translate(0, 18)">
+              <circle cx="0" cy="0" r="4" fill="#FFFDF8" stroke="#E8DEC8" strokeWidth="0.6" />
+              <circle cx="0" cy="9" r="3" fill="#DFC48A" />
+            </g>
+          )}
+        </g>
+      );
+    })}
+    {/* Center anchor blossoms */}
+    {[300, 600, 900].map((x) => (
+      <g key={x} transform={`translate(${x}, 16)`}>
+        <ellipse cx="-16" cy="4" rx="12" ry="5" transform="rotate(-20 -16 4)" fill="#B7CEB2" />
+        <ellipse cx="16" cy="4" rx="12" ry="5" transform="rotate(20 16 4)" fill="#B7CEB2" />
+        <circle cx="0" cy="4" r="10" fill="#FFFDF8" stroke="#EADFC8" strokeWidth="0.8" />
+        <circle cx="0" cy="4" r="4.5" fill="#DFC48A" />
+      </g>
+    ))}
+  </svg>
+));
+
+const FloralDividerSVG = memo(() => (
+  <div className="flex items-center justify-center gap-3 py-6 select-none" aria-hidden="true">
+    <span className="h-px w-14 sm:w-28 bg-gradient-to-r from-transparent to-[#C5A059]/60" />
+    <svg viewBox="0 0 84 36" className="w-20 h-9">
+      <ellipse cx="22" cy="18" rx="12" ry="4.8" transform="rotate(-18 22 18)" fill="#DCE8D8" stroke="#8FA98E" strokeWidth="0.7" />
+      <ellipse cx="62" cy="18" rx="12" ry="4.8" transform="rotate(18 62 18)" fill="#DCE8D8" stroke="#8FA98E" strokeWidth="0.7" />
+      <path d="M42,6 C47,12 49,22 42,29 C35,22 37,12 42,6 Z" fill="#F6DFE0" stroke="#C98A82" strokeWidth="0.7" />
+      <path d="M42,10 C50,11 54,19 42,28 C30,19 34,11 42,10 Z" fill="#FFFBF2" fillOpacity="0.85" stroke="#C5A059" strokeWidth="0.7" />
+      <circle cx="42" cy="20" r="2.2" fill="#C5A059" />
+    </svg>
+    <span className="h-px w-14 sm:w-28 bg-gradient-to-l from-transparent to-[#C5A059]/60" />
+  </div>
+));
+
+const CeremonyMotifSVG = memo(({ type, color }) => {
+  switch (type) {
+    case 'diya':
+      return (
+        <svg viewBox="0 0 64 64" className="w-11 h-11" fill="none">
+          <path d="M32 10c4 7 6 12 6 16a6 6 0 1 1-12 0c0-4 2-9 6-16Z" fill="#F5D27A" stroke={color} strokeWidth="1.2" />
+          <path d="M12 36h40c-2 10-10 16-20 16s-18-6-20-16Z" fill="#EFE1C2" stroke={color} strokeWidth="1.4" />
+          <path d="M22 44c3 2 7 3 10 3s7-1 10-3" stroke={color} strokeWidth="1.1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'marigold':
+      return (
+        <svg viewBox="0 0 64 64" className="w-11 h-11">
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+            <ellipse key={a} cx="32" cy="18" rx="7" ry="12" transform={`rotate(${a} 32 32)`} fill="#F7D98A" stroke="#DFB453" strokeWidth="0.8" />
+          ))}
+          <circle cx="32" cy="32" r="9" fill="#EBB949" />
+          <circle cx="32" cy="32" r="4" fill="#FFF7DC" />
+        </svg>
+      );
+    case 'leaf':
+      return (
+        <svg viewBox="0 0 64 64" className="w-11 h-11" fill="none">
+          <path d="M16 50C18 28 32 14 50 12c-2 18-16 32-34 38Z" fill="#DCE8D8" stroke={color} strokeWidth="1.4" />
+          <path d="M16 50L44 20" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M26 39l8 2M33 32l7 1.5M26 39l-2-8" stroke={color} strokeWidth="1" strokeLinecap="round" />
+        </svg>
+      );
+    case 'star':
+      return (
+        <svg viewBox="0 0 64 64" className="w-11 h-11" fill="none">
+          <path d="M32 8l5 16 16 5-16 5-5 16-5-16-16-5 16-5 5-16Z" fill="#EAE2F3" stroke={color} strokeWidth="1.3" />
+          <circle cx="32" cy="29" r="3.5" fill="#DFC48A" />
+        </svg>
+      );
+    case 'lotus':
+      return (
+        <svg viewBox="0 0 64 64" className="w-11 h-11" fill="none">
+          <path d="M32 14c7 8 10 18 0 28-10-10-7-20 0-28Z" fill="#F6DFE0" stroke={color} strokeWidth="1.2" />
+          <path d="M32 42c-12-2-18-10-18-18 8 2 14 8 18 18Z" fill="#F8EBEB" stroke={color} strokeWidth="1.1" />
+          <path d="M32 42c12-2 18-10 18-18-8 2-14 8-18 18Z" fill="#F8EBEB" stroke={color} strokeWidth="1.1" />
+          <path d="M14 46h36" stroke="#C5A059" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 64 64" className="w-11 h-11" fill="none">
+          <path d="M14 52V28C14 17 22 10 32 10s18 7 18 18v24" stroke={color} strokeWidth="1.4" fill="#F8FBF6" />
+          <circle cx="32" cy="28" r="5" fill="#F6DFE0" stroke={color} strokeWidth="1" />
+          <path d="M10 52h44" stroke="#C5A059" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      );
+  }
+});
+
+/* ============================================================================
+   HIGH-FPS 2D CANVAS FLOWER FOUNTAIN (PHOOLON KA FAWWARA)
+   Draws realistic marigold blossoms, blush roses, mogra jasmine, lotus petals,
+   sage eucalyptus leaves & gold sparkles. Stops rAF automatically once cleared!
+   ============================================================================ */
+const FlowerFountainCanvas = memo(({ burstSignal }) => {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (!burstSignal) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const onResize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    const isMobile = w < 640;
+    const count = burstSignal.intensity === 'mini' ? (isMobile ? 75 : 110) : (isMobile ? 165 : 225);
+
+    const types = ['marigold', 'rose', 'jasmine', 'lotus', 'leaf', 'petal', 'gold'];
+    const particles = [];
+
+    for (let i = 0; i < count; i++) {
+      const originX =
+        burstSignal.intensity === 'mini'
+          ? w * 0.5 + (Math.random() - 0.5) * w * 0.35
+          : w * 0.5 + (Math.random() - 0.5) * Math.min(180, w * 0.25);
+      const originY = burstSignal.intensity === 'mini' ? h * 0.72 : h * 0.58;
+
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
+      const speed = (isMobile ? 11 : 13.5) + Math.random() * 14;
+      const kind = types[Math.floor(Math.random() * types.length)];
+
+      particles.push({
+        kind,
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed * (0.75 + Math.random() * 0.6),
+        vy: Math.sin(angle) * speed - Math.random() * 3.5,
+        gravity: 0.21 + Math.random() * 0.14,
+        drag: 0.991,
+        size:
+          kind === 'gold'
+            ? 2.2 + Math.random() * 2.5
+            : kind === 'petal' || kind === 'leaf'
+            ? 7 + Math.random() * 6
+            : 8 + Math.random() * 8,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.16,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayAmp: 0.5 + Math.random() * 1.4,
+        opacity: 1,
+        fadeRate: 0.002 + Math.random() * 0.0025,
+        delay: Math.floor(Math.random() * (burstSignal.intensity === 'mini' ? 12 : 26)),
+        color:
+          kind === 'rose'
+            ? ['#F4BFC3', '#EFA6AD', '#F7D2D5'][i % 3]
+            : kind === 'marigold'
+            ? ['#F6C244', '#F8D470', '#F0A830'][i % 3]
+            : kind === 'lotus'
+            ? ['#F5C6CE', '#F8DCE0', '#EFAEB9'][i % 3]
+            : kind === 'leaf'
+            ? ['#A9C5A4', '#BBD4B6', '#8FAF8B'][i % 3]
+            : '#FFFDF7',
+      });
+    }
+
+    const drawParticle = (p) => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, p.opacity);
+
+      if (p.kind === 'gold') {
+        ctx.fillStyle = '#D9B664';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'leaf') {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 1.15, p.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'petal' || p.kind === 'lotus') {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -p.size);
+        ctx.quadraticCurveTo(p.size * 0.85, -p.size * 0.1, 0, p.size);
+        ctx.quadraticCurveTo(-p.size * 0.85, -p.size * 0.1, 0, -p.size);
+        ctx.fill();
+      } else if (p.kind === 'jasmine') {
+        ctx.fillStyle = '#FFFDF6';
+        for (let k = 0; k < 5; k++) {
+          ctx.rotate((Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.ellipse(0, -p.size * 0.55, p.size * 0.34, p.size * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#DFC48A';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'marigold') {
+        ctx.fillStyle = p.color;
+        for (let k = 0; k < 6; k++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.arc(0, -p.size * 0.45, p.size * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#FFF0BE';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Rose blossom
+        ctx.fillStyle = p.color;
+        for (let k = 0; k < 5; k++) {
+          ctx.rotate((Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.arc(0, -p.size * 0.38, p.size * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#E59BA4';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    };
+
+    let rafId;
+    let frame = 0;
+
+    const tick = () => {
+      frame += 1;
+      ctx.clearRect(0, 0, w, h);
+      let activeCount = 0;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (frame < p.delay) {
+          activeCount += 1;
+          continue;
+        }
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.x += p.vx + Math.sin(frame * 0.045 + p.swayPhase) * p.swayAmp;
+        p.y += p.vy;
+        p.rot += p.vRot;
+
+        if (p.vy > 0 && p.y > h * 0.7) {
+          p.opacity -= p.fadeRate * 2.5;
+        } else {
+          p.opacity -= p.fadeRate * 0.4;
+        }
+
+        if (p.opacity > 0.02 && p.y < h + 40) {
+          drawParticle(p);
+          activeCount += 1;
+        }
+      }
+
+      if (activeCount > 0) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      ctx.clearRect(0, 0, w, h);
+    };
+  }, [burstSignal]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 z-50 pointer-events-none"
+      aria-hidden="true"
+    />
+  );
+});
+
+/* ============================================================================
+   ULTRA-LIGHTWEIGHT 3D THREE.JS BACKGROUND SCENE
+   Interlocking champagne-gold wedding rings + minimalist lotus halo +
+   InstancedMesh translucent floating petals. Pauses when tab is hidden!
+   ============================================================================ */
+const BotanicalThreeBackground = memo(() => {
   const containerRef = useRef(null);
-  const activeSectionRef = useRef(activeSection);
 
   useEffect(() => {
-    activeSectionRef.current = activeSection;
-  }, [activeSection]);
+    const container = containerRef.current;
+    if (!container) return;
 
-  useEffect(() => {
-    let mounted = true;
-    let animationFrameId;
-    let renderer, scene, camera, cleanupListeners;
+    let renderer;
+    let scene;
+    let camera;
+    let rafId;
+    let cleanup = () => {};
 
-    const initThree = () => {
-      const THREE = window.THREE;
-      if (!THREE || !containerRef.current || !mounted) return;
-
+    try {
       const width = window.innerWidth;
       const height = window.innerHeight;
       const isMobile = width < 768;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color('#220812');
-      scene.fog = new THREE.FogExp2('#2e0b18', 0.045);
 
-      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-      camera.position.set(0, 0, isMobile ? 10.5 : 8.5);
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 60);
+      camera.position.set(0, 0, isMobile ? 11 : 8.5);
 
       renderer = new THREE.WebGLRenderer({
         antialias: !isMobile,
-        alpha: false,
-        powerPreference: 'high-performance'
+        alpha: true,
+        powerPreference: 'low-power',
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
       renderer.setSize(width, height);
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
 
-      containerRef.current.innerHTML = '';
-      containerRef.current.appendChild(renderer.domElement);
+      // Gentle warm daylight lighting
+      const ambient = new THREE.AmbientLight('#fffdf6', 1.35);
+      scene.add(ambient);
 
-      // Lighting
-      const ambientLight = new THREE.AmbientLight('#ffe8c8', 0.9);
-      scene.add(ambientLight);
-
-      const keyLight = new THREE.PointLight('#ffd27d', 2.8, 30);
-      keyLight.position.set(5, 6, 6);
+      const keyLight = new THREE.DirectionalLight('#f8e6be', 1.15);
+      keyLight.position.set(4, 6, 5);
       scene.add(keyLight);
 
-      const rimLight = new THREE.PointLight('#f5a67a', 1.8, 25);
-      rimLight.position.set(-6, -4, 4);
-      scene.add(rimLight);
+      const softRim = new THREE.DirectionalLight('#d7e7d3', 0.85);
+      softRim.position.set(-5, -3, 3);
+      scene.add(softRim);
 
-      const backLight = new THREE.DirectionalLight('#fff2d6', 1.1);
-      backLight.position.set(0, 5, -5);
-      scene.add(backLight);
-
-      // Soft radial canvas texture for luminous organic particles
-      const createParticleTexture = (innerColor, outerColor) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 64;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-        grad.addColorStop(0, innerColor);
-        grad.addColorStop(0.45, outerColor);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 64, 64);
-        const texture = new THREE.CanvasTexture(canvas);
-        return texture;
-      };
-
-      const goldDustTex = createParticleTexture('rgba(255, 244, 200, 1)', 'rgba(229, 184, 75, 0.35)');
-      const petalTex = createParticleTexture('rgba(255, 210, 175, 0.95)', 'rgba(224, 109, 83, 0.25)');
-
-      // Centerpiece Hero Group: Interlocking Gold Wedding Rings + Rotating Mandala Halo
+      // Hero center rings & delicate lotus halo
       const heroGroup = new THREE.Group();
       scene.add(heroGroup);
 
       const goldMat = new THREE.MeshStandardMaterial({
-        color: '#e6c26e',
-        metalness: 0.92,
-        roughness: 0.18,
-        emissive: '#3d2806',
-        emissiveIntensity: 0.25
+        color: '#d4b46c',
+        metalness: 0.72,
+        roughness: 0.28,
+        transparent: true,
+        opacity: 0.42,
       });
 
-      const roseGoldMat = new THREE.MeshStandardMaterial({
-        color: '#e0b090',
-        metalness: 0.88,
-        roughness: 0.22,
-        emissive: '#3b1c0e',
-        emissiveIntensity: 0.2
+      const sageMat = new THREE.MeshStandardMaterial({
+        color: '#a8c3a3',
+        metalness: 0.15,
+        roughness: 0.65,
+        transparent: true,
+        opacity: 0.28,
       });
 
-      // Interlocking Rings
-      const ringGeo1 = new THREE.TorusGeometry(1.35, 0.085, 24, 96);
-      const ring1 = new THREE.Mesh(ringGeo1, goldMat);
-      ring1.position.x = -0.55;
-      ring1.rotation.set(0.35, 0.4, 0.2);
+      const ringGeo = new THREE.TorusGeometry(1.45, 0.045, 12, 56);
+      const ring1 = new THREE.Mesh(ringGeo, goldMat);
+      ring1.position.x = -0.58;
+      ring1.rotation.set(0.32, 0.4, 0.18);
       heroGroup.add(ring1);
 
-      const ringGeo2 = new THREE.TorusGeometry(1.35, 0.085, 24, 96);
-      const ring2 = new THREE.Mesh(ringGeo2, roseGoldMat);
-      ring2.position.x = 0.55;
-      ring2.rotation.set(-0.35, -0.4, -0.15);
+      const ring2 = new THREE.Mesh(ringGeo, goldMat);
+      ring2.position.x = 0.58;
+      ring2.rotation.set(-0.32, -0.4, -0.18);
       heroGroup.add(ring2);
 
-      // Subtle diamond gem on top of ring 1
-      const gemGeo = new THREE.OctahedronGeometry(0.18, 0);
-      const gemMat = new THREE.MeshPhysicalMaterial({
-        color: '#fff8ee',
-        metalness: 0.1,
-        roughness: 0.05,
-        transmission: 0.7,
-        thickness: 0.5
+      const haloGeo = new THREE.TorusGeometry(2.85, 0.015, 8, 64);
+      const halo = new THREE.Mesh(haloGeo, sageMat);
+      heroGroup.add(halo);
+
+      // Lightweight lotus diamond petals around halo
+      const lotusGeo = new THREE.OctahedronGeometry(0.18, 0);
+      lotusGeo.scale(0.55, 1.5, 0.14);
+      const lotusCount = 10;
+      const lotusGroup = new THREE.Group();
+      for (let i = 0; i < lotusCount; i++) {
+        const a = (i / lotusCount) * Math.PI * 2;
+        const m = new THREE.Mesh(lotusGeo, i % 2 === 0 ? goldMat : sageMat);
+        m.position.set(Math.cos(a) * 2.85, Math.sin(a) * 2.85, 0);
+        m.rotation.z = a - Math.PI / 2;
+        lotusGroup.add(m);
+      }
+      heroGroup.add(lotusGroup);
+
+      // Instanced floating soft petals (single draw call!)
+      const petalCount = isMobile ? 28 : 48;
+      const petalGeo = new THREE.CircleGeometry(0.11, 5);
+      const petalMat = new THREE.MeshBasicMaterial({
+        color: '#f2d0d3',
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
       });
-      const gem = new THREE.Mesh(gemGeo, gemMat);
-      gem.position.set(0, 1.38, 0);
-      ring1.add(gem);
+      const petalsMesh = new THREE.InstancedMesh(petalGeo, petalMat, petalCount);
+      scene.add(petalsMesh);
 
-      // Mandala / Lotus Geometric Halo Rings
-      const haloGroup = new THREE.Group();
-      heroGroup.add(haloGroup);
-
-      const thinRingGeo = new THREE.TorusGeometry(2.55, 0.018, 12, 120);
-      const thinRing = new THREE.Mesh(thinRingGeo, goldMat);
-      haloGroup.add(thinRing);
-
-      const outerHaloGeo = new THREE.TorusGeometry(3.1, 0.012, 10, 120);
-      const outerHalo = new THREE.Mesh(outerHaloGeo, goldMat);
-      outerHalo.rotation.x = 0.25;
-      haloGroup.add(outerHalo);
-
-      // Lotus Petals arranged radially around halo
-      const petalCount = 12;
-      const lotusGeo = new THREE.OctahedronGeometry(0.22, 0);
-      lotusGeo.scale(0.55, 1.5, 0.15);
+      const petalData = [];
+      const dummy = new THREE.Object3D();
       for (let i = 0; i < petalCount; i++) {
-        const angle = (i / petalCount) * Math.PI * 2;
-        const p = new THREE.Mesh(lotusGeo, i % 2 === 0 ? goldMat : roseGoldMat);
-        p.position.set(Math.cos(angle) * 2.55, Math.sin(angle) * 2.55, 0);
-        p.rotation.z = angle - Math.PI / 2;
-        haloGroup.add(p);
-      }
-
-      // Floating Glowing Diyas / Lantern Orbs
-      const lanternGroup = new THREE.Group();
-      scene.add(lanternGroup);
-      const lanternCount = isMobile ? 10 : 18;
-      const lanternGeo = new THREE.SphereGeometry(0.09, 12, 12);
-      const lanterns = [];
-
-      for (let i = 0; i < lanternCount; i++) {
-        const lMat = new THREE.MeshBasicMaterial({
-          color: i % 2 === 0 ? '#ffe09c' : '#ffbd7a',
-          transparent: true,
-          opacity: 0.78
+        petalData.push({
+          x: (Math.random() - 0.5) * 14,
+          y: (Math.random() - 0.5) * 14,
+          z: (Math.random() - 0.5) * 6 - 1,
+          speed: 0.18 + Math.random() * 0.25,
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.65 + Math.random() * 0.9,
         });
-        const l = new THREE.Mesh(lanternGeo, lMat);
-        const radius = 3.6 + Math.random() * 4.5;
-        const angle = Math.random() * Math.PI * 2;
-        l.position.set(
-          Math.cos(angle) * radius,
-          (Math.random() - 0.5) * 9,
-          (Math.random() - 0.5) * 6 - 1.5
-        );
-        l.userData = {
-          baseY: l.position.y,
-          speed: 0.4 + Math.random() * 0.6,
-          phase: Math.random() * Math.PI * 2
-        };
-        lanternGroup.add(l);
-        lanterns.push(l);
       }
 
-      // Gold Dust Particles
-      const dustCount = isMobile ? 140 : 320;
-      const dustGeo = new THREE.BufferGeometry();
-      const dustPositions = new Float32Array(dustCount * 3);
-      for (let i = 0; i < dustCount; i++) {
-        dustPositions[i * 3] = (Math.random() - 0.5) * 18;
-        dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 18;
-        dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 12;
-      }
-      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-      const dustMat = new THREE.PointsMaterial({
-        size: isMobile ? 0.22 : 0.25,
-        map: goldDustTex,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const dustPoints = new THREE.Points(dustGeo, dustMat);
-      scene.add(dustPoints);
-
-      // Soft Floating Marigold / Rose Petals
-      const petalParticleCount = isMobile ? 45 : 90;
-      const petalGeo = new THREE.BufferGeometry();
-      const petalPositions = new Float32Array(petalParticleCount * 3);
-      for (let i = 0; i < petalParticleCount; i++) {
-        petalPositions[i * 3] = (Math.random() - 0.5) * 16;
-        petalPositions[i * 3 + 1] = (Math.random() - 0.5) * 16;
-        petalPositions[i * 3 + 2] = (Math.random() - 0.5) * 10;
-      }
-      petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPositions, 3));
-      const petalMat = new THREE.PointsMaterial({
-        size: isMobile ? 0.34 : 0.38,
-        map: petalTex,
-        transparent: true,
-        opacity: 0.6,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const petalPoints = new THREE.Points(petalGeo, petalMat);
-      scene.add(petalPoints);
-
-      // Pointer & Scroll State
-      let mouseX = 0;
-      let mouseY = 0;
-      let scrollProgress = 0;
-
-      const onPointerMove = (e) => {
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        mouseX = (clientX / window.innerWidth - 0.5) * 2;
-        mouseY = (clientY / window.innerHeight - 0.5) * 2;
+      let isHidden = document.hidden;
+      const onVisibility = () => {
+        isHidden = document.hidden;
       };
+      document.addEventListener('visibilitychange', onVisibility);
 
+      let scrollRatio = 0;
       const onScroll = () => {
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollRatio = Math.min(1, Math.max(0, window.scrollY / max));
       };
+      window.addEventListener('scroll', onScroll, { passive: true });
 
       const onResize = () => {
-        if (!mounted) return;
         const w = window.innerWidth;
         const h = window.innerHeight;
-        const mobileNow = w < 768;
         camera.aspect = w / h;
-        camera.position.z = mobileNow ? 10.5 : 8.5;
+        camera.position.z = w < 768 ? 11 : 8.5;
         camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(w, h);
       };
+      window.addEventListener('resize', onResize, { passive: true });
 
-      window.addEventListener('pointermove', onPointerMove, { passive: true });
-      window.addEventListener('touchmove', onPointerMove, { passive: true });
-      window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', onResize);
-
-      cleanupListeners = () => {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('touchmove', onPointerMove);
-        window.removeEventListener('scroll', onScroll);
-        window.removeEventListener('resize', onResize);
-      };
-
-      // Palette lookup for smooth color interpolation
-      const paletteMap = {
-        hero: { bg: '#220812', fog: '#2e0b18' },
-        matapujan: { bg: '#2c0d0c', fog: '#3b110f' },
-        haldi: { bg: '#2b1e07', fog: '#3b290a' },
-        mehndi: { bg: '#07241c', fog: '#0b3328' },
-        sangeet: { bg: '#130c29', fog: '#1d123d' },
-        baraat: { bg: '#2b0813', fog: '#3d0b1b' },
-        reception: { bg: '#111014', fog: '#1a1820' },
-        rsvp: { bg: '#220812', fog: '#2e0b18' }
-      };
-
-      const targetBg = new THREE.Color('#220812');
-      const targetFog = new THREE.Color('#2e0b18');
       const clock = new THREE.Clock();
-
       const animate = () => {
-        if (!mounted) return;
-        animationFrameId = requestAnimationFrame(animate);
+        rafId = requestAnimationFrame(animate);
+        if (isHidden) return;
 
-        const elapsed = clock.getElapsedTime();
-        const sectionKey = activeSectionRef.current || 'hero';
-        const palette = paletteMap[sectionKey] || paletteMap.hero;
+        const t = clock.getElapsedTime();
+        heroGroup.rotation.y = t * 0.12 + scrollRatio * 1.4;
+        heroGroup.rotation.x = Math.sin(t * 0.28) * 0.08;
+        heroGroup.position.y = scrollRatio * 1.6 - 0.2;
+        lotusGroup.rotation.z = -t * 0.08;
 
-        targetBg.set(palette.bg);
-        targetFog.set(palette.fog);
-        scene.background.lerp(targetBg, 0.035);
-        scene.fog.color.lerp(targetFog, 0.035);
-
-        if (!reducedMotion) {
-          heroGroup.rotation.y = elapsed * 0.16 + mouseX * 0.25;
-          heroGroup.rotation.x = Math.sin(elapsed * 0.35) * 0.08 + mouseY * 0.18;
-          haloGroup.rotation.z = -elapsed * 0.12;
-          dustPoints.rotation.y = elapsed * 0.03;
-          petalPoints.rotation.y = -elapsed * 0.04;
-          petalPoints.position.y = Math.sin(elapsed * 0.3) * 0.4;
-
-          lanterns.forEach((l) => {
-            l.position.y = l.userData.baseY + Math.sin(elapsed * l.userData.speed + l.userData.phase) * 0.35;
-          });
+        for (let i = 0; i < petalCount; i++) {
+          const pd = petalData[i];
+          const py = ((pd.y - t * pd.speed + 7) % 14) - 7;
+          dummy.position.set(
+            pd.x + Math.sin(t * 0.6 + pd.phase) * 0.45,
+            py,
+            pd.z
+          );
+          dummy.rotation.set(t * 0.4 + pd.phase, t * 0.3, pd.phase);
+          dummy.scale.setScalar(pd.scale);
+          dummy.updateMatrix();
+          petalsMesh.setMatrixAt(i, dummy.matrix);
         }
-
-        // Scroll-linked subtle camera glide & hero shift
-        const targetHeroY = scrollProgress * 2.2 - 0.1;
-        heroGroup.position.y += (targetHeroY - heroGroup.position.y) * 0.05;
-        camera.position.x += (mouseX * 0.65 - camera.position.x) * 0.04;
-        camera.position.y += (-mouseY * 0.45 - scrollProgress * 1.2 - camera.position.y) * 0.04;
-        camera.lookAt(0, heroGroup.position.y * 0.35, 0);
+        petalsMesh.instanceMatrix.needsUpdate = true;
 
         renderer.render(scene, camera);
       };
-
       animate();
-    };
 
-    // Load Three.js dynamically if not already present
-    if (window.THREE) {
-      initThree();
-    } else {
-      const existingScript = document.querySelector('script[data-threejs]');
-      if (existingScript) {
-        existingScript.addEventListener('load', initThree);
-      } else {
-        const script = document.createElement('script');
-        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-        script.async = true;
-        script.setAttribute('data-threejs', 'true');
-        script.onload = initThree;
-        document.head.appendChild(script);
-      }
-    }
-
-    return () => {
-      mounted = false;
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-      if (cleanupListeners) cleanupListeners();
-      if (renderer) {
+      cleanup = () => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onResize);
+        cancelAnimationFrame(rafId);
+        ringGeo.dispose();
+        haloGeo.dispose();
+        lotusGeo.dispose();
+        petalGeo.dispose();
+        goldMat.dispose();
+        sageMat.dispose();
+        petalMat.dispose();
         renderer.dispose();
         if (renderer.domElement && renderer.domElement.parentNode) {
           renderer.domElement.parentNode.removeChild(renderer.domElement);
         }
-      }
-    };
+      };
+    } catch {
+      // Graceful fallback if WebGL is disabled or unavailable
+    }
+
+    return () => cleanup();
   }, []);
 
   return (
@@ -541,1141 +843,927 @@ function WeddingThreeScene({ activeSection }) {
       aria-hidden="true"
     />
   );
-}
+});
 
-// ============================================================
-// COMPONENT: Golden Confetti Burst (Canvas Overlay for RSVP)
-// ============================================================
-function ConfettiBurst({ trigger }) {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    if (!trigger) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    const colors = ['#f5d98a', '#e5b84b', '#d9536f', '#ffe8c8', '#4da885'];
-    const particles = Array.from({ length: 110 }).map(() => ({
-      x: canvas.width / 2,
-      y: canvas.height * 0.65,
-      vx: (Math.random() - 0.5) * 14,
-      vy: -Math.random() * 14 - 5,
-      size: 4 + Math.random() * 6,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      rotation: Math.random() * 360,
-      vRot: (Math.random() - 0.5) * 12,
-      opacity: 1
-    }));
-
-    let frameId;
-    const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      let alive = false;
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.35;
-        p.rotation += p.vRot;
-        p.opacity -= 0.011;
-        if (p.opacity > 0) {
-          alive = true;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rotation * Math.PI) / 180);
-          ctx.globalAlpha = Math.max(0, p.opacity);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-          ctx.restore();
-        }
-      });
-      if (alive) {
-        frameId = requestAnimationFrame(render);
-      } else {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    };
-    render();
-    return () => cancelAnimationFrame(frameId);
-  }, [trigger]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 z-50 pointer-events-none"
-      aria-hidden="true"
-    />
-  );
-}
-
-// ============================================================
-// COMPONENT: Interactive Silk Ribbon Opening Overlay
-// ============================================================
-function SilkRibbonGate({ isOpen, onComplete, groomInitial, brideInitial }) {
-  // Stage: 'idle' -> 'seal' -> 'ribbons' -> 'curtains' -> 'done'
-  const [stage, setStage] = useState('idle');
-  const dustCanvasRef = useRef(null);
+/* ============================================================================
+   OPENING SCREEN: LIGHT CREAM & PASTEL SAGE SILK RIBBON COVER
+   ============================================================================ */
+const SilkRibbonCover = memo(({ isOpen, onUntie, config }) => {
+  const [phase, setPhase] = useState('idle'); // 'idle' -> 'parting' -> 'done'
 
   useEffect(() => {
-    if (!isOpen) {
-      setStage('idle');
-    }
+    if (isOpen) setPhase('idle');
   }, [isOpen]);
 
-  // Shimmering gold dust canvas behind ribbon
-  useEffect(() => {
-    if (!isOpen) return;
-    const canvas = dustCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener('resize', resize);
+  if (!isOpen && phase === 'done') return null;
 
-    const specks = Array.from({ length: 55 }).map(() => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: 0.8 + Math.random() * 2.2,
-      a: Math.random(),
-      s: 0.008 + Math.random() * 0.02,
-      vy: -0.15 - Math.random() * 0.35
-    }));
-
-    let raf;
-    const loop = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      specks.forEach((sp) => {
-        sp.a += sp.s;
-        sp.y += sp.vy;
-        if (sp.y < -10) sp.y = canvas.height + 10;
-        const alpha = (Math.sin(sp.a) * 0.5 + 0.5) * 0.7;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(246, 217, 138, ${alpha})`;
-        ctx.fill();
-      });
-      raf = requestAnimationFrame(loop);
-    };
-    loop();
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
-    };
-  }, [isOpen]);
-
-  const handleUntie = () => {
-    if (stage !== 'idle') return;
-    setStage('seal');
-    setTimeout(() => setStage('ribbons'), 420);
-    setTimeout(() => setStage('curtains'), 1150);
+  const handleOpen = () => {
+    if (phase !== 'idle') return;
+    setPhase('parting');
+    onUntie();
     setTimeout(() => {
-      setStage('done');
-      onComplete();
-    }, 2050);
+      setPhase('done');
+    }, 950);
   };
 
-  if (!isOpen && stage === 'done') return null;
-
-  const isSealGone = stage !== 'idle';
-  const isRibbonSplit = stage === 'ribbons' || stage === 'curtains' || stage === 'done';
-  const isCurtainOpen = stage === 'curtains' || stage === 'done';
+  const parting = phase === 'parting' || phase === 'done';
 
   return (
     <div
-      className={`fixed inset-0 z-50 overflow-hidden select-none transition-opacity duration-500 ${
-        stage === 'done' ? 'opacity-0 pointer-events-none' : 'opacity-100'
-      }`}
-      style={{ height: '100dvh' }}
-      onClick={handleUntie}
       role="button"
       tabIndex={0}
-      aria-label="Tap to untie ribbon and open wedding invitation"
+      onClick={handleOpen}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') handleUntie();
+        if (e.key === 'Enter' || e.key === ' ') handleOpen();
       }}
+      aria-label="Tap to open ribbon and view Shubham & Yogita wedding invitation"
+      className={`fixed inset-0 z-40 overflow-hidden cursor-pointer select-none transition-opacity duration-700 ${
+        phase === 'done' ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+      style={{ height: '100dvh' }}
     >
-      {/* Left Velvet Curtain Door */}
+      {/* Left Cream-Sage Silk Panel */}
       <div
-        className="absolute inset-y-0 left-0 w-1/2 transition-transform duration-1000 ease-[cubic-bezier(0.76,0,0.24,1)]"
+        className="absolute inset-y-0 left-0 w-1/2 transition-transform duration-[950ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
         style={{
-          background: 'linear-gradient(135deg, #220812 0%, #3b0f20 60%, #240813 100%)',
-          boxShadow: 'inset -18px 0 40px rgba(0,0,0,0.55)',
-          transform: isCurtainOpen ? 'translateX(-100%)' : 'translateX(0%)'
+          background: 'linear-gradient(135deg, #FDFBF5 0%, #F0F5EC 55%, #E4EEE0 100%)',
+          boxShadow: 'inset -12px 0 32px rgba(62,92,66,0.08)',
+          transform: parting ? 'translateX(-100%)' : 'translateX(0%)',
+        }}
+      >
+        <FloralCornerSVG className="absolute top-0 left-0 w-36 h-36 sm:w-52 sm:h-52 opacity-90" />
+        <FloralCornerSVG className="absolute bottom-0 left-0 w-36 h-36 sm:w-52 sm:h-52 opacity-85" flipY />
+      </div>
+
+      {/* Right Cream-Sage Silk Panel */}
+      <div
+        className="absolute inset-y-0 right-0 w-1/2 transition-transform duration-[950ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
+        style={{
+          background: 'linear-gradient(225deg, #FDFBF5 0%, #F0F5EC 55%, #E4EEE0 100%)',
+          boxShadow: 'inset 12px 0 32px rgba(62,92,66,0.08)',
+          transform: parting ? 'translateX(100%)' : 'translateX(0%)',
+        }}
+      >
+        <FloralCornerSVG className="absolute top-0 right-0 w-36 h-36 sm:w-52 sm:h-52 opacity-90" flipX />
+        <FloralCornerSVG className="absolute bottom-0 right-0 w-36 h-36 sm:w-52 sm:h-52 opacity-85" flipX flipY />
+      </div>
+
+      {/* Horizontal Champagne-Gold & Sage Satin Ribbon */}
+      <div
+        className="absolute top-1/2 left-0 w-1/2 h-11 sm:h-14 -translate-y-1/2 pointer-events-none transition-transform duration-700 ease-out"
+        style={{
+          background: 'linear-gradient(180deg, #D9E5D5 0%, #C5A059 18%, #F4E6C3 50%, #C5A059 82%, #D9E5D5 100%)',
+          boxShadow: '0 8px 22px rgba(62,92,66,0.16)',
+          transform: parting ? 'translate(-115%, -50%)' : 'translate(0%, -50%)',
+        }}
+      />
+      <div
+        className="absolute top-1/2 right-0 w-1/2 h-11 sm:h-14 -translate-y-1/2 pointer-events-none transition-transform duration-700 ease-out"
+        style={{
+          background: 'linear-gradient(180deg, #D9E5D5 0%, #C5A059 18%, #F4E6C3 50%, #C5A059 82%, #D9E5D5 100%)',
+          boxShadow: '0 8px 22px rgba(62,92,66,0.16)',
+          transform: parting ? 'translate(115%, -50%)' : 'translate(0%, -50%)',
         }}
       />
 
-      {/* Right Velvet Curtain Door */}
+      {/* Vertical Champagne-Gold & Sage Satin Ribbon */}
       <div
-        className="absolute inset-y-0 right-0 w-1/2 transition-transform duration-1000 ease-[cubic-bezier(0.76,0,0.24,1)]"
+        className="absolute left-1/2 top-0 h-1/2 w-11 sm:w-14 -translate-x-1/2 pointer-events-none transition-transform duration-700 ease-out"
         style={{
-          background: 'linear-gradient(225deg, #220812 0%, #3b0f20 60%, #240813 100%)',
-          boxShadow: 'inset 18px 0 40px rgba(0,0,0,0.55)',
-          transform: isCurtainOpen ? 'translateX(100%)' : 'translateX(0%)'
+          background: 'linear-gradient(90deg, #D9E5D5 0%, #C5A059 18%, #F4E6C3 50%, #C5A059 82%, #D9E5D5 100%)',
+          boxShadow: '8px 0 22px rgba(62,92,66,0.12)',
+          transform: parting ? 'translate(-50%, -115%)' : 'translate(-50%, 0%)',
+        }}
+      />
+      <div
+        className="absolute left-1/2 bottom-0 h-1/2 w-11 sm:w-14 -translate-x-1/2 pointer-events-none transition-transform duration-700 ease-out"
+        style={{
+          background: 'linear-gradient(90deg, #D9E5D5 0%, #C5A059 18%, #F4E6C3 50%, #C5A059 82%, #D9E5D5 100%)',
+          boxShadow: '8px 0 22px rgba(62,92,66,0.12)',
+          transform: parting ? 'translate(-50%, 115%)' : 'translate(-50%, 0%)',
         }}
       />
 
-      {/* Subtle Vignette + Gold Dust */}
+      {/* Center Sculpted Bow + Wax Seal Crest + Subtle Hint */}
       <div
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-700 ${
-          isCurtainOpen ? 'opacity-0' : 'opacity-100'
+        className={`absolute inset-0 flex flex-col items-center justify-center px-4 text-center transition-all duration-500 ${
+          parting ? 'scale-110 opacity-0' : 'scale-100 opacity-100'
         }`}
-        style={{
-          background: 'radial-gradient(circle at center, rgba(229,184,75,0.08) 0%, rgba(15,4,8,0.68) 100%)'
-        }}
-      />
-      <canvas
-        ref={dustCanvasRef}
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ${
-          isCurtainOpen ? 'opacity-0' : 'opacity-100'
-        }`}
-      />
+      >
+        <p className="font-great-vibes text-4xl sm:text-5xl text-[#3E5C42] mb-10 sm:mb-12 drop-shadow-sm px-2">
+          {config.groom} &amp; {config.bride}
+        </p>
 
-      {/* Vertical Satin Gold Ribbon (Top & Bottom Split) */}
-      <div
-        className="absolute left-1/2 top-0 w-12 sm:w-16 h-1/2 -translate-x-1/2 transition-transform duration-700 ease-[cubic-bezier(0.55,0,0.2,1)] pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(90deg, #8b6921 0%, #e7c873 25%, #fff2c4 50%, #d4af55 75%, #7c5c19 100%)',
-          boxShadow: '0 0 28px rgba(0,0,0,0.55)',
-          borderLeft: '1px dashed rgba(255,242,196,0.55)',
-          borderRight: '1px dashed rgba(255,242,196,0.55)',
-          transform: isRibbonSplit ? 'translate(-50%, -115%)' : 'translate(-50%, 0%)'
-        }}
-      />
-      <div
-        className="absolute left-1/2 bottom-0 w-12 sm:w-16 h-1/2 -translate-x-1/2 transition-transform duration-700 ease-[cubic-bezier(0.55,0,0.2,1)] pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(90deg, #8b6921 0%, #e7c873 25%, #fff2c4 50%, #d4af55 75%, #7c5c19 100%)',
-          boxShadow: '0 0 28px rgba(0,0,0,0.55)',
-          borderLeft: '1px dashed rgba(255,242,196,0.55)',
-          borderRight: '1px dashed rgba(255,242,196,0.55)',
-          transform: isRibbonSplit ? 'translate(-50%, 115%)' : 'translate(-50%, 0%)'
-        }}
-      />
-
-      {/* Horizontal Satin Gold Ribbon (Left & Right Split) */}
-      <div
-        className="absolute top-1/2 left-0 h-12 sm:h-16 w-1/2 -translate-y-1/2 transition-transform duration-700 ease-[cubic-bezier(0.55,0,0.2,1)] pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(180deg, #8b6921 0%, #e7c873 25%, #fff2c4 50%, #d4af55 75%, #7c5c19 100%)',
-          boxShadow: '0 10px 28px rgba(0,0,0,0.55)',
-          borderTop: '1px dashed rgba(255,242,196,0.55)',
-          borderBottom: '1px dashed rgba(255,242,196,0.55)',
-          transform: isRibbonSplit ? 'translate(-115%, -50%)' : 'translate(0%, -50%)'
-        }}
-      />
-      <div
-        className="absolute top-1/2 right-0 h-12 sm:h-16 w-1/2 -translate-y-1/2 transition-transform duration-700 ease-[cubic-bezier(0.55,0,0.2,1)] pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(180deg, #8b6921 0%, #e7c873 25%, #fff2c4 50%, #d4af55 75%, #7c5c19 100%)',
-          boxShadow: '0 10px 28px rgba(0,0,0,0.55)',
-          borderTop: '1px dashed rgba(255,242,196,0.55)',
-          borderBottom: '1px dashed rgba(255,242,196,0.55)',
-          transform: isRibbonSplit ? 'translate(115%, -50%)' : 'translate(0%, -50%)'
-        }}
-      />
-
-      {/* Central Sculpted Satin Bow + Embossed Wax Seal */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <div
-          className={`relative flex items-center justify-center transition-all duration-700 ease-out ${
-            isSealGone ? 'scale-125 opacity-0' : 'scale-100 opacity-100'
-          }`}
-        >
-          {/* Left Bow Loop */}
+        {/* Sculpted Satin Bow & Seal */}
+        <div className="relative flex items-center justify-center">
+          {/* Left Loop */}
           <div
-            className="w-24 h-16 sm:w-32 sm:h-20 rounded-full -mr-6 transition-transform duration-700"
+            className="w-24 h-16 sm:w-32 sm:h-20 rounded-full -mr-6"
             style={{
-              background: 'linear-gradient(135deg, #fff0be 0%, #d4af55 45%, #7e5d19 100%)',
-              transform: isRibbonSplit ? 'rotate(-40deg) translateX(-80px)' : 'rotate(-16deg)',
-              boxShadow: '0 12px 24px rgba(0,0,0,0.5), inset 0 2px 10px rgba(255,255,255,0.6)'
+              background: 'linear-gradient(135deg, #FFF7E0 0%, #DFC48A 48%, #B8934A 100%)',
+              transform: 'rotate(-16deg)',
+              boxShadow: '0 10px 24px rgba(62,92,66,0.22), inset 0 2px 10px rgba(255,255,255,0.85)',
             }}
           />
-          {/* Right Bow Loop */}
+          {/* Right Loop */}
           <div
-            className="w-24 h-16 sm:w-32 sm:h-20 rounded-full -ml-6 transition-transform duration-700"
+            className="w-24 h-16 sm:w-32 sm:h-20 rounded-full -ml-6"
             style={{
-              background: 'linear-gradient(225deg, #fff0be 0%, #d4af55 45%, #7e5d19 100%)',
-              transform: isRibbonSplit ? 'rotate(40deg) translateX(80px)' : 'rotate(16deg)',
-              boxShadow: '0 12px 24px rgba(0,0,0,0.5), inset 0 2px 10px rgba(255,255,255,0.6)'
+              background: 'linear-gradient(225deg, #FFF7E0 0%, #DFC48A 48%, #B8934A 100%)',
+              transform: 'rotate(16deg)',
+              boxShadow: '0 10px 24px rgba(62,92,66,0.22), inset 0 2px 10px rgba(255,255,255,0.85)',
             }}
           />
+          {/* Delicate rosebud accent on left */}
+          <span className="absolute -left-5 -top-3 w-5 h-5 rounded-full bg-[#F3CBD0] border border-white/80 shadow-sm" />
+          <span className="absolute -right-5 -bottom-2 w-4 h-4 rounded-full bg-[#FFFDF6] border border-[#E5DAC2] shadow-sm" />
 
-          {/* Embossed Wax Seal Crest */}
+          {/* Wax Seal Monogram */}
           <div
             className="absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center"
             style={{
-              background: 'radial-gradient(circle at 35% 30%, #8e2438 0%, #520d1d 70%, #340610 100%)',
-              border: '3px solid #e7c873',
-              boxShadow:
-                '0 14px 36px rgba(0,0,0,0.7), inset 0 0 18px rgba(255,220,145,0.35), 0 0 30px rgba(229,184,75,0.35)'
+              background: 'radial-gradient(circle at 35% 30%, #FFFDF8 0%, #F1E5C8 65%, #DFC48A 100%)',
+              border: '2.5px solid #C5A059',
+              boxShadow: '0 12px 30px rgba(62,92,66,0.25), inset 0 0 12px rgba(197,160,89,0.25)',
             }}
           >
-            <div className="w-[82%] h-[82%] rounded-full border border-[#e7c873]/60 flex items-center justify-center">
-              <span className="font-cinzel text-lg sm:text-xl font-bold tracking-wider text-[#f8e1a2]">
-                {groomInitial} &amp; {brideInitial}
+            <div className="w-[82%] h-[82%] rounded-full border border-[#C5A059]/60 flex items-center justify-center">
+              <span className="font-cormorant text-xl sm:text-2xl font-semibold tracking-wider text-[#3E5C42]">
+                {config.monogram}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Tap CTA Pill */}
-        <div
-          className={`mt-14 sm:mt-16 transition-all duration-500 ${
-            isSealGone ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0'
-          }`}
-        >
-          <div className="px-6 py-3 rounded-full bg-black/50 backdrop-blur-md border border-[#e7c873]/60 text-[#f8e6b4] font-jakarta text-xs sm:text-sm tracking-[0.2em] uppercase shadow-2xl animate-pulse">
-            Tap to Untie &amp; Open Invitation
-          </div>
-        </div>
+        <p className="mt-12 sm:mt-14 font-jakarta text-[11px] sm:text-xs uppercase tracking-[0.26em] text-[#5B6E5C] bg-[#FDFBF5]/85 px-5 py-2 rounded-full border border-[#DCE8D8] shadow-sm animate-pulse">
+          Tap to open ribbon
+        </p>
       </div>
     </div>
   );
-}
+});
 
-// ============================================================
-// COMPONENT: Glassmorphic 3D-Tilt Ceremony Card
-// ============================================================
-function CeremonyCard({ ceremony, config, index }) {
+/* ============================================================================
+   ISOLATED LIVE COUNTDOWN TIMER (Only this component ticks every second!)
+   ============================================================================ */
+const LiveCountdown = memo(({ targetIso }) => {
+  const [time, setTime] = useState({ d: 0, h: 0, m: 0, s: 0 });
+
+  useEffect(() => {
+    const update = () => {
+      const diff = Math.max(0, new Date(targetIso).getTime() - Date.now());
+      setTime({
+        d: Math.floor(diff / 86400000),
+        h: Math.floor((diff / 3600000) % 24),
+        m: Math.floor((diff / 60000) % 60),
+        s: Math.floor((diff / 1000) % 60),
+      });
+    };
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [targetIso]);
+
+  const units = [
+    { label: 'Days', val: time.d },
+    { label: 'Hours', val: time.h },
+    { label: 'Minutes', val: time.m },
+    { label: 'Seconds', val: time.s },
+  ];
+
+  return (
+    <div className="grid grid-cols-4 gap-2.5 sm:gap-5 max-w-lg mx-auto">
+      {units.map((u) => (
+        <div
+          key={u.label}
+          className="rounded-t-full rounded-b-2xl bg-[#FDFBF5] border border-[#DCE8D8] py-4 sm:py-6 px-2 shadow-[0_10px_28px_rgba(62,92,66,0.06)] flex flex-col items-center"
+        >
+          <span className="font-cormorant text-2xl sm:text-4xl font-semibold text-[#263829] tabular-nums leading-none">
+            {String(u.val).padStart(2, '0')}
+          </span>
+          <span className="font-jakarta text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#6F9270] mt-2">
+            {u.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+});
+
+/* ============================================================================
+   CEREMONY CARD (Subtle 3D Tilt on Desktop, Silky Scroll-Lift on Mobile)
+   ============================================================================ */
+const CeremonySection = memo(({ ceremony, index }) => {
   const cardRef = useRef(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const isEven = index % 2 === 0;
 
   const handleMove = (e) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
+    if (window.innerWidth < 768 || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      rx: (0.5 - y) * 8,
-      ry: (x - 0.5) * 8,
-      gx: x * 100,
-      gy: y * 100
-    });
+    setTilt({ rx: (0.5 - y) * 5, ry: (x - 0.5) * 5 });
   };
-
-  const handleLeave = () => {
-    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50 });
-  };
-
-  const time = config.ceremonyTimes[ceremony.id] || '10:00 AM';
-  const isEven = index % 2 === 0;
 
   return (
     <section
-      id={ceremony.id}
-      data-section={ceremony.id}
-      className="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
+      className={`relative py-16 sm:py-24 px-5 sm:px-8 overflow-hidden ${ceremony.bgTint}/85 reveal-section`}
     >
-      <div className={`flex flex-col ${isEven ? 'md:flex-row' : 'md:flex-row-reverse'} items-center gap-8 md:gap-12`}>
-        {/* Decorative Timeline Emblem Column */}
-        <div className="hidden md:flex flex-col items-center justify-center w-1/3 text-center">
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-3xl border shadow-2xl mb-4"
-            style={{
-              backgroundColor: ceremony.accentSoft,
-              borderColor: ceremony.accent
-            }}
-          >
-            {ceremony.icon}
+      {/* Abundant light corner botanicals */}
+      <FloralCornerSVG
+        className={`absolute top-0 ${isEven ? 'left-0' : 'right-0'} w-28 h-28 sm:w-44 sm:h-44 opacity-80`}
+        flipX={!isEven}
+      />
+      <FloralCornerSVG
+        className={`absolute bottom-0 ${isEven ? 'right-0' : 'left-0'} w-28 h-28 sm:w-44 sm:h-44 opacity-70`}
+        flipX={isEven}
+        flipY
+      />
+
+      <div className="relative z-10 max-w-3xl mx-auto">
+        <div
+          ref={cardRef}
+          onMouseMove={handleMove}
+          onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+          className="rounded-3xl bg-[#FDFBF5]/92 border border-[#DCE8D8] p-7 sm:p-11 text-center shadow-[0_14px_40px_rgba(62,92,66,0.07)] transition-transform duration-200 ease-out"
+          style={{ transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }}
+        >
+          <div className="flex justify-center mb-3">
+            <div className="w-16 h-16 rounded-full bg-[#F8F6EE] border border-[#E5DEC9] flex items-center justify-center">
+              <CeremonyMotifSVG type={ceremony.motif} color={ceremony.accentHex} />
+            </div>
           </div>
-          <p className="font-cinzel text-xs tracking-[0.28em] uppercase text-[#e8d5a8]/80">
-            Chapter 0{index + 1}
-          </p>
-          <p className="font-cormorant text-lg italic text-[#f8f1e1]/75 mt-1">
-            {ceremony.date}
-          </p>
-        </div>
 
-        {/* 3D Tilt Glass Card */}
-        <div className="w-full md:w-2/3" style={{ perspective: '1000px' }}>
-          <div
-            ref={cardRef}
-            onMouseMove={handleMove}
-            onMouseLeave={handleLeave}
-            className="relative rounded-3xl p-6 sm:p-9 bg-[#12070c]/65 backdrop-blur-xl border transition-transform duration-200 ease-out shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden"
-            style={{
-              borderColor: `${ceremony.accent}55`,
-              transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`
-            }}
+          <p className="font-jakarta text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#6F9270] mb-1">
+            Celebration 0{index + 1} · {ceremony.date}
+          </p>
+
+          <h2
+            className={`${ceremony.fontClass} text-5xl sm:text-7xl text-[#263829] leading-[1.15] px-2 py-1 mb-3`}
           >
-            {/* Interactive Glare Highlight */}
-            <div
-              className="absolute inset-0 pointer-events-none opacity-35 transition-opacity duration-300"
-              style={{
-                background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, ${ceremony.accent}55 0%, transparent 55%)`
-              }}
-            />
+            {ceremony.title}
+          </h2>
 
-            <div className="relative z-10">
-              {/* Mobile Emblem + Date */}
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <span
-                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-jakarta tracking-[0.18em] uppercase border"
-                  style={{
-                    backgroundColor: ceremony.accentSoft,
-                    borderColor: `${ceremony.accent}66`,
-                    color: '#fff6e0'
-                  }}
-                >
-                  <span>{ceremony.icon}</span>
-                  <span>{ceremony.date}</span>
-                </span>
-                <span className="font-jakarta text-xs text-[#e8d5a8]/75 tracking-widest uppercase">
-                  0{index + 1} / 06
-                </span>
-              </div>
+          <p className="font-cormorant text-lg sm:text-xl italic text-[#5B6E5C] max-w-xl mx-auto leading-relaxed mb-7">
+            {ceremony.note}
+          </p>
 
-              {/* Ultra-Fancy Calligraphy Title */}
-              <h2
-                className={`${ceremony.fontClass} text-5xl sm:text-6xl lg:text-7xl leading-none mb-2`}
-                style={{
-                  color: '#fff3d4',
-                  textShadow: `0 4px 24px ${ceremony.accent}66`
-                }}
-              >
-                {ceremony.title}
-              </h2>
-
-              <p
-                className="font-cormorant text-lg sm:text-xl italic mb-5"
-                style={{ color: ceremony.accent }}
-              >
-                {ceremony.subtitle}
-              </p>
-
-              <p className="font-cormorant text-base sm:text-lg leading-relaxed text-[#f6eee0]/90 mb-6">
-                {ceremony.description}
-              </p>
-
-              {/* Details Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
-                  <Clock className="w-4 h-4 mt-1 shrink-0" style={{ color: ceremony.accent }} />
-                  <div>
-                    <div className="font-jakarta text-[10px] uppercase tracking-widest text-white/55">
-                      Time
-                    </div>
-                    <div className="font-cormorant text-lg text-[#fff7e6] font-semibold">
-                      {time} Onwards
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto mb-6 text-left">
+            <div className="flex items-center gap-3 rounded-2xl bg-[#F4F7F0] px-4 py-3 border border-[#E1EBD9]">
+              <Icons.Clock className="w-4 h-4 text-[#6F9270] shrink-0" />
+              <div>
+                <div className="font-jakarta text-[9px] uppercase tracking-widest text-[#6F9270]">Time</div>
+                <div className="font-cormorant text-lg font-semibold text-[#263829] leading-tight">
+                  {ceremony.time} onwards
                 </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/10">
-                  <MapPin className="w-4 h-4 mt-1 shrink-0" style={{ color: ceremony.accent }} />
-                  <div>
-                    <div className="font-jakarta text-[10px] uppercase tracking-widest text-white/55">
-                      Venue
-                    </div>
-                    <div className="font-cormorant text-lg text-[#fff7e6] font-semibold leading-snug">
-                      {ceremony.venue}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Dress Code */}
-              <div className="flex items-center gap-2.5 text-sm text-[#f3e6cb]/85 mb-7 font-jakarta">
-                <Shirt className="w-4 h-4 shrink-0" style={{ color: ceremony.accent }} />
-                <span>
-                  <strong className="text-white/95">Dress Code:</strong> {ceremony.dressCode}
-                </span>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-wrap gap-3">
-                <button
-                  onClick={() => downloadICS(ceremony, config)}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-jakarta text-xs uppercase tracking-[0.15em] font-semibold text-[#1c0b0e] transition-transform active:scale-95 hover:brightness-110"
-                  style={{
-                    background: 'linear-gradient(135deg, #f7e1a0 0%, #d4af55 100%)'
-                  }}
-                >
-                  <Calendar className="w-4 h-4" />
-                  Add to Calendar
-                </button>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    `${ceremony.venue}, ${config.mainVenue}, ${config.city}`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-jakarta text-xs uppercase tracking-[0.15em] font-medium text-[#f8ebd0] border border-[#e7c873]/40 bg-white/[0.04] hover:bg-white/[0.1] transition-colors"
-                >
-                  <MapPin className="w-4 h-4" />
-                  View Map
-                </a>
               </div>
             </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-[#F4F7F0] px-4 py-3 border border-[#E1EBD9]">
+              <Icons.MapPin className="w-4 h-4 text-[#6F9270] shrink-0" />
+              <div>
+                <div className="font-jakarta text-[9px] uppercase tracking-widest text-[#6F9270]">Venue</div>
+                <div className="font-cormorant text-lg font-semibold text-[#263829] leading-tight">
+                  {ceremony.venue}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-jakarta text-[11px] font-medium ${ceremony.badgeBg} ${ceremony.badgeText}`}
+            >
+              <Icons.Sparkle className="w-3 h-3" />
+              Attire: {ceremony.attire}
+            </span>
+            <a
+              href={ceremony.mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-jakarta text-[11px] font-medium text-[#3E5C42] border border-[#B7CEB2] hover:bg-[#EBF3E6] transition-colors"
+            >
+              <Icons.MapPin className="w-3.5 h-3.5" />
+              View Map
+            </a>
           </div>
         </div>
       </div>
     </section>
   );
-}
+});
 
-// ============================================================
-// MAIN APPLICATION
-// ============================================================
+/* ============================================================================
+   MAIN APPLICATION
+   NO HEADER · NO NAVBAR · NO TABS · PURE SMOOTH VERTICAL SCROLL STORY
+   ============================================================================ */
 export default function App() {
-  // Load custom config from localStorage
-  const [config, setConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem('royal_wedding_config_v1');
-      return saved ? { ...DEFAULT_CONFIG, ...JSON.parse(saved) } : DEFAULT_CONFIG;
-    } catch {
-      return DEFAULT_CONFIG;
-    }
-  });
-
+  const [config, setConfig] = useState(DEFAULT_WEDDING_CONFIG);
   const [ribbonOpen, setRibbonOpen] = useState(true);
-  const [activeSection, setActiveSection] = useState('hero');
-  const [audioOn, setAudioOn] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [confettiTrigger, setConfettiTrigger] = useState(0);
+  const [fountainSignal, setFountainSignal] = useState(null);
+  const [musicOn, setMusicOn] = useState(false);
+  const [shareToast, setShareToast] = useState('');
+  const [showCustomize, setShowCustomize] = useState(false);
 
-  // RSVP State
+  // RSVP State persisted in localStorage
   const [rsvpName, setRsvpName] = useState('');
-  const [rsvpContact, setRsvpContact] = useState('');
   const [rsvpGuests, setRsvpGuests] = useState(2);
-  const [rsvpEvents, setRsvpEvents] = useState(CEREMONIES.map((c) => c.id));
-  const [rsvpWishes, setRsvpWishes] = useState('');
-  const [rsvpSubmitted, setRsvpSubmitted] = useState(() => {
+  const [rsvpAttending, setRsvpAttending] = useState(true);
+  const [rsvpNote, setRsvpNote] = useState('');
+  const [rsvpSaved, setRsvpSaved] = useState(() => {
     try {
-      const saved = localStorage.getItem('royal_wedding_rsvp_v1');
-      return saved ? JSON.parse(saved) : null;
+      const s = localStorage.getItem('sy_wedding_rsvp_v1');
+      return s ? JSON.parse(s) : null;
     } catch {
       return null;
     }
   });
 
-  // Web Audio API gentle ambient chime
+  // Web Audio gentle chime
   const audioCtxRef = useRef(null);
-  const audioIntervalRef = useRef(null);
+  const chimeTimerRef = useRef(null);
 
-  const toggleAudio = useCallback(() => {
-    if (audioOn) {
-      clearInterval(audioIntervalRef.current);
-      setAudioOn(false);
-      return;
-    }
+  const playSoftChord = useCallback(() => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
       const ctx = audioCtxRef.current;
       if (ctx.state === 'suspended') ctx.resume();
-
-      const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-      let noteIdx = 0;
-      const playChime = () => {
+      const notes = [261.63, 329.63, 392.0, 493.88];
+      notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(scale[noteIdx % scale.length], ctx.currentTime);
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.8);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.025, ctx.currentTime + idx * 0.08 + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.08 + 2.4);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 3);
-        noteIdx = Math.floor(Math.random() * scale.length);
-      };
-
-      playChime();
-      audioIntervalRef.current = setInterval(playChime, 2600);
-      setAudioOn(true);
+        osc.start(ctx.currentTime + idx * 0.08);
+        osc.stop(ctx.currentTime + idx * 0.08 + 2.6);
+      });
     } catch {
-      setAudioOn(false);
+      // Ignore audio block errors silently
     }
-  }, [audioOn]);
-
-  useEffect(() => {
-    return () => {
-      if (audioIntervalRef.current) clearInterval(audioIntervalRef.current);
-    };
   }, []);
 
-  // Load Google Fonts dynamically
+  const toggleMusic = useCallback(() => {
+    if (musicOn) {
+      clearInterval(chimeTimerRef.current);
+      setMusicOn(false);
+    } else {
+      playSoftChord();
+      chimeTimerRef.current = setInterval(playSoftChord, 4200);
+      setMusicOn(true);
+    }
+  }, [musicOn, playSoftChord]);
+
+  useEffect(() => () => clearInterval(chimeTimerRef.current), []);
+
+  // Inject Google Fonts cleanly
   useEffect(() => {
-    const id = 'royal-wedding-fonts';
+    const id = 'sy-wedding-fonts';
     if (!document.getElementById(id)) {
       const link = document.createElement('link');
       link.id = id;
       link.rel = 'stylesheet';
       link.href =
-        'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Great+Vibes&family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+        'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Great+Vibes&family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap';
       document.head.appendChild(link);
     }
   }, []);
 
-  // Save config to localStorage
+  // Single lightweight IntersectionObserver for scroll reveal
   useEffect(() => {
-    try {
-      localStorage.setItem('royal_wedding_config_v1', JSON.stringify(config));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [config]);
-
-  // IntersectionObserver for scroll-synced 3D background color
-  useEffect(() => {
-    const sections = document.querySelectorAll('[data-section]');
-    const observer = new IntersectionObserver(
+    const els = document.querySelectorAll('.reveal-section');
+    const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveSection(entry.target.getAttribute('data-section'));
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.35 }
+      { threshold: 0.12 }
     );
-    sections.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
   }, []);
 
-  // Countdown timer
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
-  useEffect(() => {
-    const tick = () => {
-      const target = new Date(config.weddingIso).getTime();
-      const diff = Math.max(0, target - Date.now());
-      setCountdown({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        mins: Math.floor((diff / (1000 * 60)) % 60),
-        secs: Math.floor((diff / 1000) % 60)
-      });
-    };
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [config.weddingIso]);
+  const triggerFountain = useCallback((intensity = 'full') => {
+    setFountainSignal({ id: Date.now(), intensity });
+  }, []);
 
-  const groomInitial = useMemo(() => (config.groom || 'A').charAt(0).toUpperCase(), [config.groom]);
-  const brideInitial = useMemo(() => (config.bride || 'A').charAt(0).toUpperCase(), [config.bride]);
+  const handleRibbonUntie = useCallback(() => {
+    triggerFountain('full');
+    playSoftChord();
+    setTimeout(() => setRibbonOpen(false), 980);
+  }, [triggerFountain, playSoftChord]);
 
-  const scrollToSection = (id) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  const handleReplay = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setRibbonOpen(true);
+  }, []);
 
-  const toggleEventChip = (id) => {
-    setRsvpEvents((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
+  const handleShare = useCallback(async () => {
+    const text = `You are warmly invited to the wedding of ${config.groom} & ${config.bride} on ${config.dateDisplay} in ${config.city}!`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${config.groom} & ${config.bride} Wedding`, text, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(`${text} ${window.location.href}`);
+        setShareToast('Invite link copied!');
+        setTimeout(() => setShareToast(''), 2500);
+      }
+    } catch {
+      // User cancelled share
+    }
+  }, [config]);
 
   const handleRsvpSubmit = (e) => {
     e.preventDefault();
     if (!rsvpName.trim()) return;
     const entry = {
       name: rsvpName.trim(),
-      contact: rsvpContact.trim(),
       guests: rsvpGuests,
-      events: rsvpEvents,
-      wishes: rsvpWishes.trim(),
-      submittedAt: new Date().toLocaleDateString()
+      attending: rsvpAttending,
+      note: rsvpNote.trim(),
     };
-    setRsvpSubmitted(entry);
-    setConfettiTrigger((c) => c + 1);
+    setRsvpSaved(entry);
+    triggerFountain('mini');
     try {
-      localStorage.setItem('royal_wedding_rsvp_v1', JSON.stringify(entry));
+      localStorage.setItem('sy_wedding_rsvp_v1', JSON.stringify(entry));
     } catch {
-      // ignore
+      // Ignore storage errors
     }
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#220812] text-[#f8f1e1] selection:bg-[#e5b84b]/30 selection:text-white">
-      {/* Inline Typography & Utility Styles */}
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#FDFBF5] text-[#263829] font-cormorant selection:bg-[#DCE8D8] selection:text-[#263829]">
+      {/* Global Typography, Scroll Smoothness & Botanical Radial Washes */}
       <style>{`
+        html { scroll-behavior: smooth; }
+        body { background-color: #FDFBF5; }
         .font-great-vibes { font-family: 'Great Vibes', cursive; }
         .font-pinyon { font-family: 'Pinyon Script', cursive; }
         .font-alex-brush { font-family: 'Alex Brush', cursive; }
-        .font-cinzel { font-family: 'Cinzel Decorative', serif; }
-        .font-cormorant { font-family: 'Cormorant Garamond', serif; }
-        .font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif; }
-        .gold-foil-text {
-          background: linear-gradient(135deg, #fff3cc 0%, #e6c26e 40%, #cfa143 65%, #fff0c2 100%);
+        .font-cormorant { font-family: 'Cormorant Garamond', Georgia, serif; }
+        .font-jakarta { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        .watercolor-bg {
+          background-image:
+            radial-gradient(circle at 12% 18%, #EBF3E6 0%, transparent 42%),
+            radial-gradient(circle at 88% 30%, #FCF6EA 0%, transparent 45%),
+            radial-gradient(circle at 18% 72%, #F7E9E6 0%, transparent 42%),
+            radial-gradient(circle at 85% 82%, #EBF3E6 0%, transparent 45%);
+        }
+        .reveal-section {
+          opacity: 0;
+          transform: translateY(22px);
+          transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
+        }
+        .reveal-section.is-visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        .gold-script-gradient {
+          background: linear-gradient(135deg, #263829 0%, #3E5C42 45%, #8D6E33 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
         }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
 
-      {/* Live 3D WebGL Scene */}
-      <WeddingThreeScene activeSection={activeSection} />
+      {/* Soft Lightweight Watercolor Base */}
+      <div className="fixed inset-0 z-0 watercolor-bg pointer-events-none" aria-hidden="true" />
 
-      {/* Confetti Burst on RSVP */}
-      <ConfettiBurst trigger={confettiTrigger} />
+      {/* Ultra-Lightweight 3D WebGL Background (Interlocking Rings + Floating Petals) */}
+      <BotanicalThreeBackground />
 
-      {/* Interactive Silk Ribbon Opening Gate */}
-      <SilkRibbonGate
-        isOpen={ribbonOpen}
-        onComplete={() => setRibbonOpen(false)}
-        groomInitial={groomInitial}
-        brideInitial={brideInitial}
-      />
+      {/* 2D Canvas Explosive Flower Fountain (Phoolon Ka Fawwara) */}
+      <FlowerFountainCanvas burstSignal={fountainSignal} />
 
-      {/* Floating Glassmorphic Top Header */}
-      <header className="fixed top-0 inset-x-0 z-30 px-3 sm:px-6 pt-3 pointer-events-none">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 px-4 py-2.5 rounded-full bg-[#1a070e]/65 backdrop-blur-xl border border-[#e7c873]/30 shadow-2xl pointer-events-auto">
-          <button
-            onClick={() => scrollToSection('hero')}
-            className="font-cinzel text-sm sm:text-base font-bold tracking-[0.18em] text-[#f7e1a0] whitespace-nowrap"
-          >
-            {groomInitial} &amp; {brideInitial}
-          </button>
+      {/* Opening Silk Ribbon Gate */}
+      <SilkRibbonCover isOpen={ribbonOpen} onUntie={handleRibbonUntie} config={config} />
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setRibbonOpen(true)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-[#e7c873]/35 text-[#f7e1a0] font-jakarta text-[11px] uppercase tracking-wider transition-colors"
-              title="Replay Ribbon Opening"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Replay Ribbon</span>
-            </button>
-
-            <button
-              onClick={toggleAudio}
-              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-[#e7c873]/35 text-[#f7e1a0] transition-colors"
-              aria-label={audioOn ? 'Mute ambient chime' : 'Play ambient chime'}
-              title={audioOn ? 'Mute Chimes' : 'Play Soft Chimes'}
-            >
-              {audioOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-70" />}
-            </button>
+      {/* =====================================================================
+          CONTINUOUS VERTICAL SCROLL STORY (NO HEADER · NO NAVBAR · NO TABS)
+          ===================================================================== */}
+      <main className="relative z-10 w-full">
+        {/* 1. HERO SECTION */}
+        <section className="relative min-h-[100dvh] flex flex-col items-center justify-between text-center px-5 pb-10 overflow-hidden">
+          {/* Hanging Floral Toran/Garland across the top edge */}
+          <div className="w-screen -mx-5">
+            <HangingToranSVG />
           </div>
-        </div>
 
-        {/* Quick Scrollable Ceremony Pill Bar */}
-        <nav className="max-w-4xl mx-auto mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 pointer-events-auto justify-start sm:justify-center">
-          {CEREMONIES.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => scrollToSection(c.id)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full font-jakarta text-[11px] uppercase tracking-[0.14em] border transition-all backdrop-blur-md ${
-                activeSection === c.id
-                  ? 'bg-[#e7c873] text-[#1c0910] border-[#e7c873] font-semibold'
-                  : 'bg-[#1a070e]/55 text-[#f5e7c6]/85 border-white/15 hover:border-[#e7c873]/50'
-              }`}
-            >
-              {c.title}
-            </button>
-          ))}
-          <button
-            onClick={() => scrollToSection('rsvp')}
-            className={`shrink-0 px-3.5 py-1.5 rounded-full font-jakarta text-[11px] uppercase tracking-[0.14em] border transition-all backdrop-blur-md ${
-              activeSection === 'rsvp'
-                ? 'bg-[#e7c873] text-[#1c0b0e] border-[#e7c873] font-semibold'
-                : 'bg-[#1a070e]/55 text-[#f5e7c6]/85 border-white/15 hover:border-[#e7c873]/50'
-            }`}
-          >
-            RSVP
-          </button>
-        </nav>
-      </header>
-
-      {/* Main Content Layer */}
-      <main className="relative z-10">
-        {/* HERO SECTION */}
-        <section
-          id="hero"
-          data-section="hero"
-          className="min-h-[100dvh] flex flex-col items-center justify-center text-center px-4 pt-32 pb-16"
-        >
-          <div className="max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-3 text-[#e7c873] mb-4">
-              <span className="h-px w-8 sm:w-14 bg-gradient-to-r from-transparent to-[#e7c873]" />
-              <span className="font-cinzel text-[11px] sm:text-xs tracking-[0.35em] uppercase">
-                Shubh Vivah
-              </span>
-              <span className="h-px w-8 sm:w-14 bg-gradient-to-l from-transparent to-[#e7c873]" />
-            </div>
-
-            <p className="font-cormorant text-base sm:text-xl italic text-[#f6e8ca]/85 mb-3">
-              With the blessings of the Almighty &amp; our beloved families
+          <div className="my-auto py-8 max-w-2xl mx-auto">
+            <p className="font-jakarta text-[11px] sm:text-xs uppercase tracking-[0.28em] text-[#6F9270] mb-4">
+              {config.blessingLine}
             </p>
 
-            {/* Huge Gold Foil Script Couple Names */}
-            <h1 className="font-great-vibes text-6xl sm:text-8xl lg:text-9xl gold-foil-text leading-[1.05] drop-shadow-[0_10px_30px_rgba(0,0,0,0.65)] mb-4">
-              {config.groom} <span className="text-4xl sm:text-6xl align-middle">&amp;</span> {config.bride}
+            {/* Giant Flowing Calligraphy Couple Names */}
+            <h1 className="font-great-vibes text-[3.8rem] sm:text-[6.2rem] md:text-[7.2rem] leading-[1.12] px-3 py-1 gold-script-gradient">
+              {config.groom}
+              <span className="block sm:inline text-[2.4rem] sm:text-[4rem] text-[#C5A059] mx-0 sm:mx-4 leading-none">
+                &amp;
+              </span>
+              {config.bride}
             </h1>
 
-            <p className="font-cormorant text-base sm:text-lg text-[#f2e5c9]/80 max-w-xl mx-auto mb-6">
-              {config.groomParents} <span className="mx-2 text-[#e7c873]">•</span> {config.brideParents}
+            <p className="font-cormorant text-lg sm:text-2xl italic text-[#5B6E5C] max-w-md mx-auto mt-3 mb-7 leading-relaxed">
+              {config.tagline}
             </p>
 
-            <div className="inline-flex flex-wrap items-center justify-center gap-3 px-6 py-2.5 rounded-full bg-[#1a070e]/60 backdrop-blur-md border border-[#e7c873]/40 mb-10">
-              <span className="font-cinzel text-xs sm:text-sm tracking-[0.2em] text-[#f8e6b4]">
-                {config.datesDisplay}
+            {/* Botanical Circular Crest Frame (Ready for Hero Portrait!) */}
+            <div className="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto mb-7">
+              <div className="absolute inset-0 rounded-full border-2 border-[#C5A059]/60 bg-[#FDFBF5]/90 shadow-[0_14px_36px_rgba(62,92,66,0.12)] overflow-hidden flex items-center justify-center">
+                {config.couplePhotos.heroPortrait ? (
+                  <img
+                    src={config.couplePhotos.heroPortrait}
+                    alt={`${config.groom} and ${config.bride}`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center">
+                    <CeremonyMotifSVG type="lotus" color="#C5A059" />
+                    <span className="font-pinyon text-4xl text-[#3E5C42] leading-none mt-1">
+                      {config.monogram}
+                    </span>
+                    <span className="font-jakarta text-[9px] uppercase tracking-[0.22em] text-[#6F9270] mt-1">
+                      Forever Begins
+                    </span>
+                  </div>
+                )}
+              </div>
+              <FloralCornerSVG className="absolute -bottom-5 -right-5 w-20 h-20" flipX flipY />
+              <FloralCornerSVG className="absolute -top-5 -left-5 w-20 h-20" />
+            </div>
+
+            <div className="inline-flex flex-wrap items-center justify-center gap-2.5 px-5 py-2 rounded-full bg-[#FDFBF5]/90 border border-[#DCE8D8] shadow-sm">
+              <span className="font-jakarta text-xs uppercase tracking-[0.18em] text-[#3E5C42] font-medium">
+                {config.dateDisplay}
               </span>
-              <span className="text-[#e7c873]/60">|</span>
-              <span className="font-cormorant text-base sm:text-lg text-[#fff5e0]">
+              <span className="text-[#C5A059]">•</span>
+              <span className="font-cormorant text-base sm:text-lg text-[#5B6E5C]">
                 {config.city}
               </span>
             </div>
+          </div>
 
-            {/* Live Countdown Tiles */}
-            <div className="grid grid-cols-4 gap-2.5 sm:gap-4 max-w-md mx-auto mb-12">
-              {[
-                { label: 'Days', value: countdown.days },
-                { label: 'Hours', value: countdown.hours },
-                { label: 'Mins', value: countdown.mins },
-                { label: 'Secs', value: countdown.secs }
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="p-3 sm:p-4 rounded-2xl bg-[#16060b]/70 backdrop-blur-md border border-[#e7c873]/30 shadow-xl"
-                >
-                  <div className="font-jakarta text-2xl sm:text-3xl font-bold text-[#f7e1a0] tabular-nums">
-                    {String(item.value).padStart(2, '0')}
-                  </div>
-                  <div className="font-jakarta text-[9px] sm:text-[10px] uppercase tracking-[0.2em] text-[#f3e5c7]/70 mt-1">
-                    {item.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Scroll Indicator */}
-            <button
-              onClick={() => scrollToSection('matapujan')}
-              className="inline-flex flex-col items-center gap-2 text-[#e7c873]/80 hover:text-[#f8e6b4] transition-colors"
-            >
-              <span className="font-jakarta text-[10px] uppercase tracking-[0.28em]">
-                Explore Celebrations
-              </span>
-              <ChevronDown className="w-5 h-5 animate-bounce" />
-            </button>
+          {/* Gentle Scroll Down Cue */}
+          <div className="flex flex-col items-center gap-1 text-[#6F9270]/85 animate-bounce">
+            <span className="font-jakarta text-[10px] uppercase tracking-[0.26em]">
+              Scroll gently
+            </span>
+            <Icons.ChevronDown className="w-4 h-4" />
           </div>
         </section>
 
-        {/* ALL 6 CEREMONIES */}
-        <div className="relative">
-          {/* Subtle central timeline line on desktop */}
-          <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#e7c873]/25 to-transparent pointer-events-none" />
-          {CEREMONIES.map((ceremony, index) => (
-            <CeremonyCard key={ceremony.id} ceremony={ceremony} config={config} index={index} />
+        {/* 2. LIVE COUNTDOWN & SAVE THE DATE */}
+        <section className="relative py-16 sm:py-22 px-5 bg-[#F4F7F0]/80 border-y border-[#E3ECE0] text-center reveal-section">
+          <div className="max-w-2xl mx-auto">
+            <p className="font-jakarta text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#6F9270] mb-1">
+              Counting Down Every Moment
+            </p>
+            <h2 className="font-pinyon text-5xl sm:text-6xl text-[#263829] leading-[1.2] mb-7">
+              Save the Date
+            </h2>
+
+            <LiveCountdown targetIso={config.weddingIsoDate} />
+
+            <div className="mt-8">
+              <button
+                onClick={() => downloadWeddingICS(config)}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3E5C42] hover:bg-[#314A35] text-[#FDFBF5] font-jakarta text-xs uppercase tracking-[0.16em] shadow-md transition-colors cursor-pointer"
+              >
+                <Icons.Calendar className="w-4 h-4" />
+                Add to Calendar (.ics)
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <FloralDividerSVG />
+
+        {/* 3. ALL 6 WEDDING CELEBRATIONS (Pure Vertical Scroll Flow, ZERO Tabs!) */}
+        <div className="text-center px-5 pt-4 pb-6 reveal-section">
+          <p className="font-jakarta text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#6F9270]">
+            Three Days of Joy &amp; Tradition
+          </p>
+          <h2 className="font-great-vibes text-5xl sm:text-7xl text-[#263829] leading-[1.2] px-2">
+            The Wedding Celebrations
+          </h2>
+        </div>
+
+        <div className="divide-y divide-[#E4ECE1]/70">
+          {CEREMONIES.map((ceremony, idx) => (
+            <CeremonySection key={ceremony.id} ceremony={ceremony} index={idx} />
           ))}
         </div>
 
-        {/* INTERACTIVE RSVP SECTION */}
-        <section
-          id="rsvp"
-          data-section="rsvp"
-          className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-2xl mx-auto"
-        >
-          <div className="rounded-3xl p-6 sm:p-10 bg-[#14070d]/75 backdrop-blur-xl border border-[#e7c873]/40 shadow-[0_24px_70px_rgba(0,0,0,0.6)]">
-            <div className="text-center mb-8">
-              <p className="font-cinzel text-[11px] tracking-[0.3em] uppercase text-[#e7c873] mb-2">
+        <FloralDividerSVG />
+
+        {/* 4. ARCHED PHOTO SHOWCASE */}
+        <section className="relative py-16 sm:py-24 px-5 max-w-5xl mx-auto text-center reveal-section">
+          <p className="font-jakarta text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#6F9270] mb-1">
+            Beautiful Moments
+          </p>
+          <h2 className="font-great-vibes text-5xl sm:text-6xl text-[#263829] leading-[1.2] px-2 mb-10">
+            {config.groom} &amp; {config.bride}
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 sm:gap-8">
+            {config.couplePhotos.moments.map((item, idx) => (
+              <div key={idx} className="flex flex-col items-center">
+                <div className="relative w-full max-w-[290px] aspect-[3/4] rounded-t-full rounded-b-3xl bg-[#F4F7F0] border-2 border-[#C5A059]/45 shadow-[0_14px_34px_rgba(62,92,66,0.08)] overflow-hidden flex items-center justify-center">
+                  {item.url ? (
+                    <img
+                      src={item.url}
+                      alt={item.caption}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="p-6 flex flex-col items-center justify-center text-center">
+                      <CeremonyMotifSVG
+                        type={idx === 0 ? 'marigold' : idx === 1 ? 'lotus' : 'leaf'}
+                        color="#6F9270"
+                      />
+                      <span className="font-pinyon text-3xl text-[#3E5C42] mt-3">
+                        {config.monogram}
+                      </span>
+                      <span className="font-jakarta text-[10px] uppercase tracking-[0.18em] text-[#6F9270]/80 mt-2">
+                        Photo Frame 0{idx + 1}
+                      </span>
+                    </div>
+                  )}
+                  <FloralCornerSVG className="absolute -bottom-3 -right-3 w-16 h-16 opacity-80" flipX flipY />
+                </div>
+                <h3 className="font-cormorant text-xl font-semibold text-[#263829] mt-4">
+                  {item.caption}
+                </h3>
+                <p className="font-cormorant text-base italic text-[#5B6E5C]">
+                  {item.subtitle}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 5. FAMILY BLESSINGS */}
+        <section className="relative py-16 sm:py-22 px-5 bg-[#F4F7F0]/85 border-y border-[#E2ECE0] text-center reveal-section">
+          <div className="max-w-2xl mx-auto">
+            <p className="font-jakarta text-[10px] sm:text-[11px] uppercase tracking-[0.28em] text-[#6F9270] mb-2">
+              With Love &amp; Blessings
+            </p>
+            <h2 className="font-pinyon text-5xl sm:text-6xl text-[#263829] leading-[1.2] mb-5">
+              Our Families
+            </h2>
+            <p className="font-cormorant text-lg sm:text-xl text-[#3E5C42] leading-relaxed mb-3">
+              {config.groomFamily}
+            </p>
+            <span className="text-[#C5A059] text-xl">&amp;</span>
+            <p className="font-cormorant text-lg sm:text-xl text-[#3E5C42] leading-relaxed mt-3 mb-5">
+              {config.brideFamily}
+            </p>
+            <p className="font-cormorant text-base sm:text-lg italic text-[#5B6E5C]">
+              Your presence and heartfelt blessings will make our celebration truly complete.
+            </p>
+          </div>
+        </section>
+
+        <FloralDividerSVG />
+
+        {/* 6. RSVP SECTION */}
+        <section className="relative py-16 sm:py-24 px-5 max-w-xl mx-auto reveal-section">
+          <div className="relative rounded-3xl bg-[#FDFBF5]/95 border border-[#DCE8D8] p-7 sm:p-10 shadow-[0_16px_44px_rgba(62,92,66,0.08)] overflow-hidden">
+            <FloralCornerSVG className="absolute top-0 right-0 w-24 h-24 opacity-65" flipX />
+
+            <div className="relative z-10 text-center mb-7">
+              <p className="font-jakarta text-[10px] uppercase tracking-[0.26em] text-[#6F9270] mb-1">
                 Kindly Respond
               </p>
-              <h2 className="font-great-vibes text-5xl sm:text-6xl gold-foil-text mb-2">
+              <h2 className="font-great-vibes text-5xl sm:text-6xl text-[#263829] leading-[1.2]">
                 RSVP
               </h2>
-              <p className="font-cormorant text-lg text-[#f5e9cf]/80">
-                Your presence is our greatest blessing
-              </p>
             </div>
 
-            {rsvpSubmitted ? (
-              <div className="text-center py-6 space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-full bg-[#e7c873]/20 border border-[#e7c873] flex items-center justify-center text-[#f7e1a0]">
-                  <Check className="w-8 h-8" />
+            {rsvpSaved ? (
+              <div className="relative z-10 text-center py-4 space-y-4">
+                <div className="w-14 h-14 mx-auto rounded-full bg-[#DCE8D8] text-[#3E5C42] flex items-center justify-center">
+                  <Icons.Check className="w-7 h-7" />
                 </div>
-                <h3 className="font-cinzel text-xl text-[#f7e1a0] tracking-wider">
-                  We Can&apos;t Wait to Celebrate With You!
+                <h3 className="font-cormorant text-2xl font-semibold text-[#263829]">
+                  Thank you, {rsvpSaved.name}!
                 </h3>
-                <p className="font-cormorant text-lg text-[#fff5e2]/90">
-                  Thank you, <strong>{rsvpSubmitted.name}</strong>! Your pass for{' '}
-                  <strong>{rsvpSubmitted.guests} guest(s)</strong> covering{' '}
-                  <strong>{rsvpSubmitted.events.length} celebration(s)</strong> is confirmed.
+                <p className="font-cormorant text-lg text-[#5B6E5C]">
+                  {rsvpSaved.attending
+                    ? `We are thrilled to welcome you (${rsvpSaved.guests} guest${rsvpSaved.guests > 1 ? 's' : ''})!`
+                    : 'Thank you for sending your warm wishes from afar.'}
                 </p>
-                {rsvpSubmitted.wishes && (
-                  <p className="font-cormorant italic text-base text-[#e7c873]/90 px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/10">
-                    &ldquo;{rsvpSubmitted.wishes}&rdquo;
+                {rsvpSaved.note && (
+                  <p className="font-cormorant italic text-base text-[#3E5C42] bg-[#F4F7F0] rounded-2xl p-4 border border-[#E2ECE0]">
+                    &ldquo;{rsvpSaved.note}&rdquo;
                   </p>
                 )}
                 <button
                   onClick={() => {
-                    setRsvpSubmitted(null);
-                    localStorage.removeItem('royal_wedding_rsvp_v1');
+                    setRsvpSaved(null);
+                    try {
+                      localStorage.removeItem('sy_wedding_rsvp_v1');
+                    } catch {
+                      // ignore
+                    }
                   }}
-                  className="mt-2 px-5 py-2 rounded-full border border-[#e7c873]/40 font-jakarta text-xs uppercase tracking-widest text-[#f7e1a0] hover:bg-white/[0.08]"
+                  className="px-5 py-2 rounded-full border border-[#B7CEB2] font-jakarta text-[11px] uppercase tracking-wider text-[#3E5C42] hover:bg-[#F1F7F0] cursor-pointer"
                 >
                   Update Response
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleRsvpSubmit} className="space-y-5">
+              <form onSubmit={handleRsvpSubmit} className="relative z-10 space-y-4 font-jakarta">
                 <div>
-                  <label className="block font-jakarta text-[11px] uppercase tracking-widest text-[#e7c873] mb-1.5">
-                    Guest Name *
+                  <label className="block text-[10px] uppercase tracking-widest text-[#6F9270] mb-1.5">
+                    Your Full Name *
                   </label>
                   <input
                     type="text"
                     required
                     value={rsvpName}
                     onChange={(e) => setRsvpName(e.target.value)}
-                    placeholder="e.g. Rohan & Priya Malhotra"
-                    className="w-full min-h-[46px] px-4 rounded-xl bg-white/[0.06] border border-white/15 focus:border-[#e7c873] outline-none text-[#fff6e5] placeholder:text-white/35 font-jakarta text-sm"
+                    placeholder="e.g. Rohan & Priya"
+                    className="w-full px-4 py-3 rounded-xl bg-[#F8FAF6] border border-[#D8E5D4] focus:border-[#6F9270] outline-none text-sm text-[#263829] placeholder:text-[#8E9E8E]"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-jakarta text-[11px] uppercase tracking-widest text-[#e7c873] mb-1.5">
-                      Phone or Email
-                    </label>
-                    <input
-                      type="text"
-                      value={rsvpContact}
-                      onChange={(e) => setRsvpContact(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full min-h-[46px] px-4 rounded-xl bg-white/[0.06] border border-white/15 focus:border-[#e7c873] outline-none text-[#fff6e5] placeholder:text-white/35 font-jakarta text-sm"
-                    />
+                <div>
+                  <label className="block text-[10px] uppercase tracking-widest text-[#6F9270] mb-1.5">
+                    Attendance
+                  </label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setRsvpAttending(true)}
+                      className={`py-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                        rsvpAttending
+                          ? 'bg-[#3E5C42] text-white border-[#3E5C42]'
+                          : 'bg-[#F8FAF6] text-[#5B6E5C] border-[#D8E5D4]'
+                      }`}
+                    >
+                      Joyfully Attending
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRsvpAttending(false)}
+                      className={`py-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                        !rsvpAttending
+                          ? 'bg-[#3E5C42] text-white border-[#3E5C42]'
+                          : 'bg-[#F8FAF6] text-[#5B6E5C] border-[#D8E5D4]'
+                      }`}
+                    >
+                      Warm Wishes
+                    </button>
                   </div>
+                </div>
 
+                {rsvpAttending && (
                   <div>
-                    <label className="block font-jakarta text-[11px] uppercase tracking-widest text-[#e7c873] mb-1.5">
+                    <label className="block text-[10px] uppercase tracking-widest text-[#6F9270] mb-1.5">
                       Number of Guests
                     </label>
-                    <div className="flex items-center justify-between min-h-[46px] px-3 rounded-xl bg-white/[0.06] border border-white/15">
-                      <button
-                        type="button"
-                        onClick={() => setRsvpGuests((g) => Math.max(1, g - 1))}
-                        className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-[#f7e1a0]"
-                      >
-                        <Minus className="w-4 h-4" />
-                      </button>
-                      <span className="inline-flex items-center gap-2 font-jakarta font-semibold text-sm">
-                        <Users className="w-4 h-4 text-[#e7c873]" />
-                        {rsvpGuests}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setRsvpGuests((g) => Math.min(10, g + 1))}
-                        className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-[#f7e1a0]"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-jakarta text-[11px] uppercase tracking-widest text-[#e7c873] mb-2">
-                    Select Celebrations Attending
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {CEREMONIES.map((c) => {
-                      const active = rsvpEvents.includes(c.id);
-                      return (
+                    <div className="grid grid-cols-6 gap-2">
+                      {[1, 2, 3, 4, 5, 6].map((num) => (
                         <button
-                          key={c.id}
+                          key={num}
                           type="button"
-                          onClick={() => toggleEventChip(c.id)}
-                          className={`min-h-[40px] px-3.5 py-1.5 rounded-full font-jakarta text-xs border transition-all ${
-                            active
-                              ? 'bg-[#e7c873] text-[#1c0910] border-[#e7c873] font-semibold'
-                              : 'bg-white/[0.05] text-[#f5e7c6]/80 border-white/15 hover:border-[#e7c873]/50'
+                          onClick={() => setRsvpGuests(num)}
+                          className={`py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                            rsvpGuests === num
+                              ? 'bg-[#DCE8D8] text-[#263829] border-[#6F9270]'
+                              : 'bg-[#F8FAF6] text-[#5B6E5C] border-[#D8E5D4]'
                           }`}
                         >
-                          {c.icon} {c.title}
+                          {num}
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div>
-                  <label className="block font-jakarta text-[11px] uppercase tracking-widest text-[#e7c873] mb-1.5">
-                    Wishes &amp; Blessings
+                  <label className="block text-[10px] uppercase tracking-widest text-[#6F9270] mb-1.5">
+                    Wishes for {config.groom} &amp; {config.bride}
                   </label>
                   <textarea
                     rows={3}
-                    value={rsvpWishes}
-                    onChange={(e) => setRsvpWishes(e.target.value)}
-                    placeholder="Write a heartfelt note for the couple..."
-                    className="w-full p-4 rounded-xl bg-white/[0.06] border border-white/15 focus:border-[#e7c873] outline-none text-[#fff6e5] placeholder:text-white/35 font-jakarta text-sm resize-none"
+                    value={rsvpNote}
+                    onChange={(e) => setRsvpNote(e.target.value)}
+                    placeholder="Write a warm blessing..."
+                    className="w-full p-4 rounded-xl bg-[#F8FAF6] border border-[#D8E5D4] focus:border-[#6F9270] outline-none text-sm text-[#263829] placeholder:text-[#8E9E8E] resize-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-full font-jakarta text-xs uppercase tracking-[0.2em] font-bold text-[#1c0910] shadow-xl transition-transform active:scale-[0.98] hover:brightness-110"
-                  style={{
-                    background: 'linear-gradient(135deg, #f7e1a0 0%, #d4af55 100%)'
-                  }}
+                  className="w-full py-3.5 rounded-full bg-[#3E5C42] hover:bg-[#314A35] text-[#FDFBF5] font-jakarta text-xs uppercase tracking-[0.2em] font-semibold shadow-md transition-colors cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
-                  Confirm Attendance
+                  Send Blessings &amp; RSVP
                 </button>
               </form>
             )}
           </div>
         </section>
 
-        {/* ROYAL FOOTER */}
-        <footer className="relative z-10 py-14 px-4 text-center border-t border-[#e7c873]/20 bg-[#12060b]/55 backdrop-blur-md">
-          <div className="max-w-2xl mx-auto space-y-4">
-            <div className="font-great-vibes text-4xl sm:text-5xl gold-foil-text">
-              {config.groom} &amp; {config.bride}
-            </div>
-            <p className="font-cormorant text-base sm:text-lg text-[#f3e5c7]/80">
-              {config.mainVenue}, {config.city} • {config.datesDisplay}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                onClick={() => setRibbonOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#e7c873]/40 text-[#f7e1a0] font-jakarta text-xs uppercase tracking-wider hover:bg-white/[0.08]"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Replay Ribbon
-              </button>
-              <button
-                onClick={() => setDrawerOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#e7c873]/40 text-[#f7e1a0] font-jakarta text-xs uppercase tracking-wider hover:bg-white/[0.08]"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Customize Invite
-              </button>
-            </div>
-            <p className="font-jakarta text-[11px] text-white/40 pt-4 flex items-center justify-center gap-1.5">
-              Crafted with <Heart className="w-3 h-3 text-[#e7c873] fill-[#e7c873]" /> for a Royal Celebration
-            </p>
+        {/* 7. MINIMAL BOTANICAL FOOTER */}
+        <footer className="relative z-10 py-14 px-5 text-center bg-[#F4F7F0]/90 border-t border-[#E1EBD9]">
+          <FloralDividerSVG />
+          <p className="font-cormorant text-xl sm:text-2xl italic text-[#3E5C42] mb-1">
+            Can&apos;t wait to celebrate with you
+          </p>
+          <p className="font-great-vibes text-4xl sm:text-5xl text-[#263829] leading-[1.2] mb-6">
+            {config.groom} &amp; {config.bride}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 font-jakarta">
+            <button
+              onClick={handleReplay}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B7CEB2] bg-[#FDFBF5] text-[#3E5C42] text-xs hover:bg-[#EBF3E6] cursor-pointer"
+            >
+              <Icons.Replay className="w-3.5 h-3.5" />
+              Replay Ribbon &amp; Flowers
+            </button>
+            <button
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#B7CEB2] bg-[#FDFBF5] text-[#3E5C42] text-xs hover:bg-[#EBF3E6] cursor-pointer"
+            >
+              <Icons.Share className="w-3.5 h-3.5" />
+              Share Invite
+            </button>
+            <button
+              onClick={() => setShowCustomize((s) => !s)}
+              className="px-4 py-2 rounded-full border border-[#D8E5D4] text-[#5B6E5C] text-xs hover:bg-[#FDFBF5] cursor-pointer"
+            >
+              {showCustomize ? 'Hide Customize' : 'Customize Details'}
+            </button>
           </div>
-        </footer>
-      </main>
 
-      {/* CUSTOMIZE DRAWER (Bottom Sheet / Side Panel) */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <div className="relative w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 bg-[#1e0911] border border-[#e7c873]/40 shadow-2xl">
-            <div className="flex items-center justify-between mb-5">
-              <div className="flex items-center gap-2 text-[#f7e1a0]">
-                <Sparkles className="w-4 h-4" />
-                <h3 className="font-cinzel text-lg tracking-wider">Customize Invitation</h3>
-              </div>
-              <button
-                onClick={() => setDrawerOpen(false)}
-                className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-[#f7e1a0]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+          {shareToast && (
+            <p className="font-jakarta text-xs text-[#3E5C42] mt-3">{shareToast}</p>
+          )}
 
-            <div className="space-y-4 font-jakarta text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-[#e7c873] mb-1">
-                    Groom Name
-                  </label>
-                  <input
-                    value={config.groom}
-                    onChange={(e) => setConfig({ ...config, groom: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 outline-none focus:border-[#e7c873] text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] uppercase tracking-widest text-[#e7c873] mb-1">
-                    Bride Name
-                  </label>
-                  <input
-                    value={config.bride}
-                    onChange={(e) => setConfig({ ...config, bride: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 outline-none focus:border-[#e7c873] text-white"
-                  />
-                </div>
-              </div>
-
+          {showCustomize && (
+            <div className="max-w-md mx-auto mt-6 p-5 rounded-2xl bg-[#FDFBF5] border border-[#DCE8D8] text-left space-y-3 font-jakarta text-xs">
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-[#e7c873] mb-1">
-                  Wedding Dates Display
+                <label className="block text-[10px] uppercase tracking-wider text-[#6F9270] mb-1">
+                  Wedding Date Display
                 </label>
                 <input
-                  value={config.datesDisplay}
-                  onChange={(e) => setConfig({ ...config, datesDisplay: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 outline-none focus:border-[#e7c873] text-white"
+                  value={config.dateDisplay}
+                  onChange={(e) => setConfig({ ...config, dateDisplay: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-[#D8E5D4] bg-[#F8FAF6] text-[#263829] outline-none"
                 />
               </div>
-
               <div>
-                <label className="block text-[10px] uppercase tracking-widest text-[#e7c873] mb-1">
-                  Venue City
+                <label className="block text-[10px] uppercase tracking-wider text-[#6F9270] mb-1">
+                  City
                 </label>
                 <input
                   value={config.city}
                   onChange={(e) => setConfig({ ...config, city: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/15 outline-none focus:border-[#e7c873] text-white"
+                  className="w-full px-3 py-2 rounded-lg border border-[#D8E5D4] bg-[#F8FAF6] text-[#263829] outline-none"
                 />
               </div>
-
-              <div className="pt-2">
-                <p className="text-[10px] uppercase tracking-widest text-[#e7c873] mb-2">
-                  Ceremony Timings
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {CEREMONIES.map((c) => (
-                    <div key={c.id}>
-                      <label className="block text-[10px] text-white/60 mb-1">{c.title}</label>
-                      <input
-                        value={config.ceremonyTimes[c.id]}
-                        onChange={(e) =>
-                          setConfig({
-                            ...config,
-                            ceremonyTimes: {
-                              ...config.ceremonyTimes,
-                              [c.id]: e.target.value
-                            }
-                          })
-                        }
-                        className="w-full px-3 py-2 rounded-lg bg-white/[0.06] border border-white/15 outline-none focus:border-[#e7c873] text-xs text-white"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-3">
-                <button
-                  onClick={() => setConfig(DEFAULT_CONFIG)}
-                  className="flex-1 py-2.5 rounded-full border border-white/20 text-xs uppercase tracking-wider text-white/80 hover:bg-white/10"
-                >
-                  Reset Defaults
-                </button>
-                <button
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex-1 py-2.5 rounded-full bg-[#e7c873] text-[#1c0910] font-semibold text-xs uppercase tracking-wider"
-                >
-                  Save &amp; Done
-                </button>
+              <div>
+                <label className="block text-[10px] uppercase tracking-wider text-[#6F9270] mb-1">
+                  Main Venue
+                </label>
+                <input
+                  value={config.mainVenue}
+                  onChange={(e) => setConfig({ ...config, mainVenue: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-[#D8E5D4] bg-[#F8FAF6] text-[#263829] outline-none"
+                />
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          )}
+
+          <p className="font-jakarta text-[10px] text-[#6F9270] mt-8 flex items-center justify-center gap-1">
+            Made with <Icons.Heart className="w-3 h-3 text-[#C98A82]" /> for {config.groom} &amp; {config.bride}
+          </p>
+        </footer>
+      </main>
+
+      {/* ONLY ONE Tiny Floating Utility Button: Music Chime Toggle */}
+      <button
+        onClick={toggleMusic}
+        aria-label={musicOn ? 'Mute soft wedding chime' : 'Play soft wedding chime'}
+        title={musicOn ? 'Mute Chimes' : 'Play Soft Chimes'}
+        className="fixed bottom-4 right-4 z-30 w-11 h-11 rounded-full bg-[#FDFBF5]/92 border border-[#C5A059]/60 text-[#3E5C42] shadow-[0_8px_22px_rgba(62,92,66,0.18)] flex items-center justify-center hover:bg-[#EBF3E6] transition-colors cursor-pointer"
+      >
+        {musicOn ? <Icons.MusicOn className="w-4 h-4" /> : <Icons.MusicOff className="w-4 h-4 opacity-75" />}
+      </button>
     </div>
   );
 }
