@@ -1,313 +1,259 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 
-/* =========================================================
-   EASY WEDDING CONFIGURATION (Edit names, dates & photos)
-   ========================================================= */
-const DEFAULT_WEDDING_CONFIG = {
+/* =====================================================================
+   WEDDING CONFIG (Dates, venues & real photo URLs yahan se update karein)
+   ===================================================================== */
+const WEDDING_CONFIG = {
   groom: 'Shubham',
   bride: 'Yogita',
-  monogram: 'S & Y',
-  tagline: 'Two hearts, one timeless bloom',
-  blessingLine: '|| Shri Ganeshaya Namah ||',
-  weddingDateISO: '2027-02-19T19:00:00+05:30',
-  displayDate: '19 & 20 February 2027',
+  monogramLeft: 'S',
+  monogramRight: 'Y',
+  displayDate: '19 – 20 February 2027',
   city: 'Bhopal, Madhya Pradesh',
-  coupleNote:
-    'With the warmth of our families and a garden full of blessings, we invite you to gather, laugh, dance, and celebrate the beginning of our forever.',
-  /* Paste your real photo URLs or /images/... paths inside `src` */
-  couplePhotos: [
+  weddingISO: '2027-02-20T18:00:00+05:30',
+  /* Real photo links ya /images/yogita.jpg /images/shubham.jpg daal sakte hain */
+  bridePhoto: '',
+  groomPhoto: '',
+  brideNote: 'Grace, laughter & warm sunshine in every step.',
+  groomNote: 'Calm strength, kind heart & endless adventure.',
+  scheduleDays: [
     {
-      id: 'p1',
-      src: '',
-      caption: 'Where our story first bloomed',
-      tag: 'First Meet',
+      dayLabel: 'Thursday · 18 February 2027',
+      items: [
+        {
+          id: 'mata-pujan',
+          title: 'Mata Pujan',
+          time: '10:30 AM',
+          venueId: 'residence',
+          venue: 'Arera Courtyard',
+          dress: 'Ivory & Soft Peach',
+          startISO: '2027-02-18T10:30:00+05:30',
+          endISO: '2027-02-18T12:30:00+05:30',
+        },
+      ],
     },
     {
-      id: 'p2',
-      src: '',
-      caption: 'Soft laughter & endless chai evenings',
-      tag: 'Together',
+      dayLabel: 'Friday · 19 February 2027',
+      items: [
+        {
+          id: 'haldi',
+          title: 'Haldi',
+          time: '10:00 AM',
+          venueId: 'lakeview',
+          venue: 'Lakeview Lawn',
+          dress: 'Yellow, Cream & Floral',
+          startISO: '2027-02-19T10:00:00+05:30',
+          endISO: '2027-02-19T12:30:00+05:30',
+        },
+        {
+          id: 'mehndi',
+          title: 'Mehndi',
+          time: '02:30 PM',
+          venueId: 'lakeview',
+          venue: 'Sage Pavilion Terrace',
+          dress: 'Pastel Mint & Sage',
+          startISO: '2027-02-19T14:30:00+05:30',
+          endISO: '2027-02-19T17:30:00+05:30',
+        },
+        {
+          id: 'sangeet',
+          title: 'Sangeet',
+          time: '07:00 PM',
+          venueId: 'lakeview',
+          venue: 'Glasshouse Banquet',
+          dress: 'Pastel Blue & Shimmer',
+          startISO: '2027-02-19T19:00:00+05:30',
+          endISO: '2027-02-19T23:00:00+05:30',
+        },
+      ],
     },
     {
-      id: 'p3',
-      src: '',
-      caption: 'A promise sealed with smiles',
-      tag: 'Roka Day',
-    },
-    {
-      id: 'p4',
-      src: '',
-      caption: 'Counting down to forever',
-      tag: 'Soon',
+      dayLabel: 'Saturday · 20 February 2027',
+      items: [
+        {
+          id: 'baraat',
+          title: 'Baraat',
+          time: '06:00 PM',
+          venueId: 'meadows',
+          venue: 'Emerald Botanical Gate',
+          dress: 'Cream, Gold & Blush',
+          startISO: '2027-02-20T18:00:00+05:30',
+          endISO: '2027-02-20T20:00:00+05:30',
+        },
+        {
+          id: 'reception',
+          title: 'Reception',
+          time: '08:00 PM',
+          venueId: 'meadows',
+          venue: 'Emerald Meadows Grand Lawn',
+          dress: 'Champagne & Classic Ethnic',
+          startISO: '2027-02-20T20:00:00+05:30',
+          endISO: '2027-02-20T23:30:00+05:30',
+        },
+      ],
     },
   ],
-  events: [
+  venues: [
     {
-      id: 'mata-pujan',
-      title: 'Mata Pujan',
-      subtitle: 'Sacred Blessings & Prayers',
-      date: '18 February 2027',
-      day: 'Thursday',
-      time: '10:30 AM onwards',
-      startISO: '2027-02-18T10:30:00+05:30',
-      endISO: '2027-02-18T12:30:00+05:30',
-      venue: 'Family Residence Courtyard',
+      id: 'lakeview',
+      label: 'Lakeview Garden Estate',
+      sub: 'Haldi · Mehndi · Sangeet',
+      address: 'Upper Lake Road, Bhopal, MP',
+      x: 52,
+      y: 44,
+    },
+    {
+      id: 'meadows',
+      label: 'Emerald Meadows Resort',
+      sub: 'Baraat · Reception',
+      address: 'Kolar Road Estate, Bhopal, MP',
+      x: 34,
+      y: 70,
+    },
+    {
+      id: 'residence',
+      label: 'Arera Family Courtyard',
+      sub: 'Mata Pujan',
       address: 'Arera Colony, Bhopal, MP',
-      dressCode: 'Ivory, Cream & Soft Peach',
-      tintBg: 'linear-gradient(145deg, #FFFDF8 0%, #FDEFEA 100%)',
-      border: '#EED6CF',
-      accent: '#B66F62',
-      flower: 'lotus',
-      description:
-        'Beginning our wedding festivities by seeking divine grace, warmth, and blessings from elders.',
-    },
-    {
-      id: 'haldi',
-      title: 'Haldi',
-      subtitle: 'Sunshine, Marigolds & Laughter',
-      date: '19 February 2027',
-      day: 'Friday',
-      time: '10:00 AM onwards',
-      startISO: '2027-02-19T10:00:00+05:30',
-      endISO: '2027-02-19T12:30:00+05:30',
-      venue: 'The Courtyard Lawn',
-      address: 'Lakeview Garden Estate, Bhopal',
-      dressCode: 'Pastel Yellow, White & Floral',
-      tintBg: 'linear-gradient(145deg, #FFFDF6 0%, #FCF3CF 100%)',
-      border: '#EBDCA0',
-      accent: '#A98324',
-      flower: 'marigold',
-      description:
-        'A breezy morning soaked in turmeric hues, marigold showers, folk beats, and sunlit smiles.',
-    },
-    {
-      id: 'mehndi',
-      title: 'Mehndi',
-      subtitle: 'Botanical Henna & Garden Vibes',
-      date: '19 February 2027',
-      day: 'Friday',
-      time: '02:30 PM onwards',
-      startISO: '2027-02-19T14:30:00+05:30',
-      endISO: '2027-02-19T17:30:00+05:30',
-      venue: 'Sage Pavilion Terrace',
-      address: 'Lakeview Garden Estate, Bhopal',
-      dressCode: 'Mint, Pastel Sage & Floral Greens',
-      tintBg: 'linear-gradient(145deg, #FAFCF7 0%, #E3EFE0 100%)',
-      border: '#C6DAC1',
-      accent: '#4F7750',
-      flower: 'jasmine',
-      description:
-        'Intricate henna swirls, fragrant jasmine strings, cool mocktails, and relaxed afternoon melodies.',
-    },
-    {
-      id: 'sangeet',
-      title: 'Sangeet',
-      subtitle: 'Music, Dance & Starlit Joy',
-      date: '19 February 2027',
-      day: 'Friday',
-      time: '07:00 PM onwards',
-      startISO: '2027-02-19T19:00:00+05:30',
-      endISO: '2027-02-19T23:00:00+05:30',
-      venue: 'Glasshouse Banquet Hall',
-      address: 'Lakeview Garden Estate, Bhopal',
-      dressCode: 'Pastel Lavender, Sage & Soft Shimmer',
-      tintBg: 'linear-gradient(145deg, #FCFBF9 0%, #EFE8F6 100%)',
-      border: '#D9CBE7',
-      accent: '#785B94',
-      flower: 'blossom',
-      description:
-        'An enchanting evening of family performances, twinkling fairy lights, and dancing under the stars.',
-    },
-    {
-      id: 'baraat',
-      title: 'Baraat',
-      subtitle: 'Royal Procession & Varmala',
-      date: '20 February 2027',
-      day: 'Saturday',
-      time: '06:00 PM onwards',
-      startISO: '2027-02-20T18:00:00+05:30',
-      endISO: '2027-02-20T20:00:00+05:30',
-      venue: 'Grand Botanical Gate',
-      address: 'Emerald Meadows Resort, Bhopal',
-      dressCode: 'Classic Cream, Gold & Blush Ethnic',
-      tintBg: 'linear-gradient(145deg, #FFFDFB 0%, #FAE8EB 100%)',
-      border: '#EBCAD0',
-      accent: '#A95D6D',
-      flower: 'rose',
-      description:
-        'Joyful dhol rhythms, rose-petal welcomes, and a dreamy twilight garland exchange.',
-    },
-    {
-      id: 'reception',
-      title: 'Reception',
-      subtitle: 'Feast, Toasts & Warm Wishes',
-      date: '20 February 2027',
-      day: 'Saturday',
-      time: '08:00 PM onwards',
-      startISO: '2027-02-20T20:00:00+05:30',
-      endISO: '2027-02-20T23:30:00+05:30',
-      venue: 'Emerald Meadows Grand Lawn',
-      address: 'Emerald Meadows Resort, Bhopal',
-      dressCode: 'Elegant Pastels, Champagne & Sage',
-      tintBg: 'linear-gradient(145deg, #FAFBF7 0%, #E7F0E3 100%)',
-      border: '#CBDBC5',
-      accent: '#4B6A4C',
-      flower: 'wreath',
-      description:
-        'Join us for candlelit conversations, curated delicacies, and heartfelt blessings for the newlyweds.',
+      x: 68,
+      y: 28,
     },
   ],
 };
 
-/* =========================================================
-   LIGHTWEIGHT UTILITIES (Audio Chime + .ics Calendar Export)
-   ========================================================= */
-function playSoftChime() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    const now = ctx.currentTime;
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.11);
-      gain.gain.setValueAtTime(0.0001, now + i * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.055, now + i * 0.11 + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 1.15);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.11);
-      osc.stop(now + i * 0.11 + 1.2);
-    });
-    setTimeout(() => {
-      if (ctx.state !== 'closed') ctx.close().catch(() => {});
-    }, 1800);
-  } catch {
-    /* ignore audio restrictions */
-  }
-}
+const ALL_EVENTS = WEDDING_CONFIG.scheduleDays.flatMap((d) =>
+  d.items.map((ev) => ({ ...ev, dayLabel: d.dayLabel }))
+);
 
+/* =====================================================================
+   UTILITIES (Calendar .ics export + soft Web Audio chime)
+   ===================================================================== */
 function toICSDate(isoStr) {
   return new Date(isoStr).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 }
 
-function downloadICS(eventItem, groom, bride) {
+function downloadEventICS(ev, groom, bride) {
   const esc = (s = '') => String(s).replace(/[,;]/g, '\\$&').replace(/\n/g, '\\n');
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Shubham and Yogita Wedding//EN',
-    'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:${eventItem.id}-shubham-yogita@wedding`,
+    `UID:${ev.id}-shubham-yogita@wedding`,
     `DTSTAMP:${toICSDate(new Date().toISOString())}`,
-    `DTSTART:${toICSDate(eventItem.startISO)}`,
-    `DTEND:${toICSDate(eventItem.endISO)}`,
-    `SUMMARY:${esc(`${eventItem.title} — ${groom} & ${bride} Wedding`)}`,
-    `LOCATION:${esc(`${eventItem.venue}, ${eventItem.address}`)}`,
-    `DESCRIPTION:${esc(`${eventItem.subtitle}. Dress Code: ${eventItem.dressCode}.`)}`,
+    `DTSTART:${toICSDate(ev.startISO)}`,
+    `DTEND:${toICSDate(ev.endISO)}`,
+    `SUMMARY:${esc(`${ev.title} — ${groom} & ${bride}`)}`,
+    `LOCATION:${esc(`${ev.venue}, ${WEDDING_CONFIG.city}`)}`,
+    `DESCRIPTION:${esc(`Dress Code: ${ev.dress}`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
-
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${eventItem.id}-${groom.toLowerCase()}-${bride.toLowerCase()}.ics`;
+  a.download = `${ev.id}-${groom.toLowerCase()}-${bride.toLowerCase()}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* =========================================================
-   TINY INLINE SVG ICONS (Zero external icon dependency)
-   ========================================================= */
-const Icon = ({ name, className = 'w-4 h-4', strokeWidth = 1.8 }) => {
-  const common = {
+function playChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const now = ctx.currentTime;
+    notes.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.1);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.04, now + idx * 0.1 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.1 + 0.9);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.1);
+      osc.stop(now + idx * 0.1 + 0.95);
+    });
+    setTimeout(() => {
+      if (ctx.state !== 'closed') ctx.close().catch(() => {});
+    }, 1500);
+  } catch {
+    /* ignore blocked autoplay */
+  }
+}
+
+/* =====================================================================
+   INLINE MINIMAL ICONS (Zero lucide-react dependency)
+   ===================================================================== */
+const Icon = ({ name, className = 'w-4 h-4' }) => {
+  const props = {
     className,
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth,
+    strokeWidth: 1.9,
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
   };
   switch (name) {
+    case 'pin':
+      return (
+        <svg {...props}>
+          <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" />
+          <circle cx="12" cy="10" r="2.6" fill="currentColor" stroke="none" />
+        </svg>
+      );
     case 'calendar':
       return (
-        <svg {...common}>
+        <svg {...props}>
           <rect x="3" y="4" width="18" height="17" rx="3" />
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
       );
-    case 'clock':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-      );
-    case 'pin':
-      return (
-        <svg {...common}>
-          <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" />
-          <circle cx="12" cy="10" r="2.6" />
-        </svg>
-      );
-    case 'sparkle':
-      return (
-        <svg {...common}>
-          <path d="M12 3l1.9 5.3L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.7L12 3z" />
-        </svg>
-      );
-    case 'heart':
-      return (
-        <svg {...common} fill="currentColor" stroke="none">
-          <path d="M12 20.5s-7.5-4.8-9.3-9.3C1.4 7.8 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.7 1.3-1.6 3-2.7 5-2.7 3.4 0 5.6 3.3 4.3 6.7-1.8 4.5-9.3 9.3-9.3 9.3z" />
-        </svg>
-      );
-    case 'down':
-      return (
-        <svg {...common}>
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      );
     case 'check':
       return (
-        <svg {...common}>
+        <svg {...props}>
           <path d="M5 13l4 4L19 7" />
         </svg>
       );
     case 'sound-on':
       return (
-        <svg {...common}>
+        <svg {...props}>
           <path d="M11 5L6 9H3v6h3l5 4V5z" />
-          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.5a9 9 0 0 1 0 13" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
         </svg>
       );
     case 'sound-off':
       return (
-        <svg {...common}>
+        <svg {...props}>
           <path d="M11 5L6 9H3v6h3l5 4V5z" />
           <path d="M22 9l-6 6M16 9l6 6" />
         </svg>
       );
-    case 'close':
+    case 'sparkle':
       return (
-        <svg {...common}>
-          <path d="M18 6L6 18M6 6l12 12" />
+        <svg {...props}>
+          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
         </svg>
       );
-    case 'download':
+    case 'rotate':
       return (
-        <svg {...common}>
-          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" />
+        <svg {...props}>
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      );
+    case 'heart':
+      return (
+        <svg {...props} fill="currentColor" stroke="none">
+          <path d="M12 20.5s-7.5-4.8-9.3-9.3C1.4 7.8 3.6 4.5 7 4.5c2 0 3.7 1.1 5 2.7 1.3-1.6 3-2.7 5-2.7 3.4 0 5.6 3.3 4.3 6.7-1.8 4.5-9.3 9.3-9.3 9.3z" />
         </svg>
       );
     default:
@@ -315,205 +261,15 @@ const Icon = ({ name, className = 'w-4 h-4', strokeWidth = 1.8 }) => {
   }
 };
 
-/* =========================================================
-   BOTANICAL INLINE SVG ILLUSTRATIONS (Crisp & Ultra-Light)
-   ========================================================= */
-const MiniFlowerSVG = ({ color = '#E8B5B8', center = '#F5D68A', size = 28, style }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" style={style} aria-hidden="true">
-    {[0, 60, 120, 180, 240, 300].map((deg) => (
-      <ellipse
-        key={deg}
-        cx="32"
-        cy="17"
-        rx="8.5"
-        ry="13"
-        fill={color}
-        fillOpacity="0.92"
-        transform={`rotate(${deg} 32 32)`}
-      />
-    ))}
-    <circle cx="32" cy="32" r="7.5" fill={center} />
-    <circle cx="32" cy="32" r="3" fill="#FFFDF6" fillOpacity="0.8" />
-  </svg>
-);
-
-const FloralToran = ({ className = '' }) => (
-  <div className={`pointer-events-none select-none w-full overflow-hidden ${className}`} aria-hidden="true">
-    <svg viewBox="0 0 1200 135" preserveAspectRatio="xMidYMin slice" className="w-full h-24 sm:h-28 md:h-32">
-      {/* Soft sage vine arch */}
-      <path d="M0 10 Q150 65 300 12 T600 14 T900 12 T1200 10" stroke="#7A9A72" strokeWidth="3.2" fill="none" />
-      <path d="M0 8 Q300 28 600 10 T1200 8" stroke="#9BB894" strokeWidth="2" fill="none" strokeDasharray="4 4" />
-
-      {/* Hanging Mango/Eucalyptus Leaves */}
-      {[38, 105, 175, 245, 315, 385, 455, 525, 595, 665, 735, 805, 875, 945, 1015, 1085, 1155].map((x, idx) => {
-        const drop = idx % 2 === 0 ? 52 : 38;
-        const leafColor = idx % 3 === 0 ? '#7E9F76' : idx % 3 === 1 ? '#93B48A' : '#A9C49E';
-        return (
-          <g key={x} transform={`translate(${x}, ${idx % 4 === 0 ? 18 : 26})`}>
-            <path d={`M0 0 C-14 ${drop * 0.45} -10 ${drop * 0.85} 0 ${drop} C10 ${drop * 0.85} 14 ${drop * 0.45} 0 0 Z`} fill={leafColor} fillOpacity="0.88" />
-            <path d={`M0 4 L0 ${drop - 6}`} stroke="#F4F8F0" strokeWidth="1" strokeOpacity="0.55" />
-          </g>
-        );
-      })}
-
-      {/* Hanging Jasmine Strings + Marigold/Rose Drops */}
-      {[90, 225, 360, 495, 600, 705, 840, 975, 1110].map((x, i) => {
-        const len = i === 4 ? 112 : i % 2 === 0 ? 88 : 98;
-        const blossom = i % 3 === 0 ? '#F2B8B5' : i % 3 === 1 ? '#F7D07E' : '#FBF9F2';
-        const dotCenter = i % 3 === 1 ? '#E69F45' : '#E7C268';
-        return (
-          <g key={`str-${x}`} transform={`translate(${x}, 18)`}>
-            <line x1="0" y1="0" x2="0" y2={len - 12} stroke="#8DA983" strokeWidth="1.5" />
-            {[16, 32, 48, 64, 80].filter((y) => y < len - 10).map((y) => (
-              <circle key={y} cx={y % 32 === 0 ? -2.2 : 2.2} cy={y} r="4.5" fill="#FFFDF6" stroke="#DCEAD5" strokeWidth="0.8" />
-            ))}
-            <g transform={`translate(0, ${len - 8})`}>
-              {[0, 60, 120, 180, 240, 300].map((d) => (
-                <ellipse key={d} cx="0" cy="-7" rx="4.5" ry="7" fill={blossom} transform={`rotate(${d})`} />
-              ))}
-              <circle cx="0" cy="0" r="3.6" fill={dotCenter} />
-            </g>
-          </g>
-        );
-      })}
-
-      {/* Full Roses along vine */}
-      {[155, 300, 435, 600, 765, 900, 1045].map((x, i) => {
-        const c = i % 2 === 0 ? '#EFC0C0' : '#F5D68E';
-        const inner = i % 2 === 0 ? '#D98E91' : '#DFAA49';
-        return (
-          <g key={`rose-${x}`} transform={`translate(${x}, ${i % 2 === 0 ? 22 : 17})`}>
-            {[0, 72, 144, 216, 288].map((d) => (
-              <ellipse key={d} cx="0" cy="-9" rx="7" ry="10" fill={c} transform={`rotate(${d})`} />
-            ))}
-            <circle cx="0" cy="0" r="5.5" fill={inner} />
-            <circle cx="-1" cy="-1" r="2" fill="#FFFDF6" fillOpacity="0.85" />
-          </g>
-        );
-      })}
-    </svg>
-  </div>
-);
-
-const CornerBotanical = ({ position = 'top-left', size = 'md' }) => {
-  const posClass = {
-    'top-left': 'top-0 left-0',
-    'top-right': 'top-0 right-0 scale-x-[-1]',
-    'bottom-left': 'bottom-0 left-0 scale-y-[-1]',
-    'bottom-right': 'bottom-0 right-0 scale-[-1]',
-  }[position];
-  const dim = size === 'lg' ? 'w-32 h-32 sm:w-44 sm:h-44' : 'w-20 h-20 sm:w-28 sm:h-28';
-
-  return (
-    <svg
-      viewBox="0 0 180 180"
-      className={`pointer-events-none select-none absolute ${posClass} ${dim}`}
-      fill="none"
-      aria-hidden="true"
-    >
-      {/* Sage stems */}
-      <path d="M-4 130 Q36 86 110 22" stroke="#7A9D74" strokeWidth="2.4" />
-      <path d="M12 10 Q66 48 148 34" stroke="#96B58E" strokeWidth="2" />
-      {/* Leaves */}
-      <path d="M22 98 C5 76 14 48 40 50 C42 74 36 90 22 98 Z" fill="#A6C19D" fillOpacity="0.82" />
-      <path d="M52 68 C48 42 70 22 92 32 C86 52 70 64 52 68 Z" fill="#89AC82" fillOpacity="0.8" />
-      <path d="M84 42 C96 18 124 14 136 28 C120 42 102 45 84 42 Z" fill="#B8CFAF" fillOpacity="0.85" />
-      <path d="M20 120 C2 114 -4 96 8 82 C26 90 28 106 20 120 Z" fill="#BFD5B8" fillOpacity="0.78" />
-      <path d="M74 14 C68 -4 88 -12 102 -2 C96 14 86 18 74 14 Z" fill="#9BB993" fillOpacity="0.72" />
-      {/* Main Blush Rose */}
-      <g transform="translate(46, 48)">
-        {[0, 60, 120, 180, 240, 300].map((d) => (
-          <ellipse key={d} cx="0" cy="-12" rx="10" ry="13" fill="#F2C6C6" transform={`rotate(${d})`} />
-        ))}
-        {[30, 90, 150, 210, 270, 330].map((d) => (
-          <ellipse key={d} cx="0" cy="-7" rx="6.5" ry="9" fill="#E6A5A8" transform={`rotate(${d})`} />
-        ))}
-        <circle cx="0" cy="0" r="5" fill="#F7DC8C" />
-      </g>
-      {/* Cream Jasmine Flower */}
-      <g transform="translate(96, 30)">
-        {[0, 72, 144, 216, 288].map((d) => (
-          <ellipse key={d} cx="0" cy="-8" rx="6" ry="9" fill="#FFFDF6" stroke="#DFE8D8" strokeWidth="1" transform={`rotate(${d})`} />
-        ))}
-        <circle cx="0" cy="0" r="4" fill="#F0CB72" />
-      </g>
-      {/* Small Pastel Marigold Bud */}
-      <g transform="translate(24, 96)">
-        {[0, 60, 120, 180, 240, 300].map((d) => (
-          <ellipse key={d} cx="0" cy="-6" rx="4.5" ry="7" fill="#F8DB90" transform={`rotate(${d})`} />
-        ))}
-        <circle cx="0" cy="0" r="3" fill="#DFA245" />
-      </g>
-      {/* Tiny Buds */}
-      <circle cx="132" cy="34" r="4" fill="#F4C7CB" />
-      <circle cx="144" cy="24" r="2.8" fill="#FFFDF6" stroke="#CBDAC4" strokeWidth="0.9" />
-      <circle cx="16" cy="134" r="3.6" fill="#F7DB8C" />
-    </svg>
-  );
-};
-
-const FloralDivider = () => (
-  <div className="my-8 sm:my-10 flex items-center justify-center gap-3 px-6 select-none" aria-hidden="true">
-    <div className="h-[1px] flex-1 max-w-[120px] bg-gradient-to-r from-transparent to-[#B6CAAE]" />
-    <MiniFlowerSVG color="#F7DA8C" center="#DFAA49" size={18} />
-    <svg width="26" height="16" viewBox="0 0 26 16" fill="none">
-      <path d="M13 8 C8 2 2 3 1 8 C2 13 8 14 13 8 Z" fill="#9BB894" fillOpacity="0.85" />
-      <path d="M13 8 C18 2 24 3 25 8 C24 13 18 14 13 8 Z" fill="#9BB894" fillOpacity="0.85" />
-    </svg>
-    <MiniFlowerSVG color="#F1BDC0" center="#F4D37B" size={26} />
-    <svg width="26" height="16" viewBox="0 0 26 16" fill="none">
-      <path d="M13 8 C8 2 2 3 1 8 C2 13 8 14 13 8 Z" fill="#9BB894" fillOpacity="0.85" />
-      <path d="M13 8 C18 2 24 3 25 8 C24 13 18 14 13 8 Z" fill="#9BB894" fillOpacity="0.85" />
-    </svg>
-    <MiniFlowerSVG color="#F7DA8C" center="#DFAA49" size={18} />
-    <div className="h-[1px] flex-1 max-w-[120px] bg-gradient-to-l from-transparent to-[#B6CAAE]" />
-  </div>
-);
-
-const CeremonyFlowerBadge = ({ type }) => {
-  const palette = {
-    lotus: { petal: '#F2B8B5', center: '#F6D478', leaf: '#9BB894' },
-    marigold: { petal: '#F8CF6D', center: '#D88E2B', leaf: '#8EAF84' },
-    jasmine: { petal: '#FFFDF6', center: '#DFB651', leaf: '#77A174' },
-    blossom: { petal: '#DAC6EE', center: '#F4D584', leaf: '#8AA791' },
-    rose: { petal: '#EBA7B3', center: '#F5D687', leaf: '#89A984' },
-    wreath: { petal: '#CFE2C9', center: '#E7C26B', leaf: '#6E916A' },
-  }[type] || { petal: '#F2C0C0', center: '#F6D67B', leaf: '#93B28B' };
-
-  return (
-    <div className="relative inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#FFFDF8]/90 border border-[#D8E5D1] shadow-sm">
-      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <path d="M14 48 C10 34 20 28 32 36 C26 48 18 52 14 48 Z" fill={palette.leaf} fillOpacity="0.7" />
-        <path d="M50 48 C54 34 44 28 32 36 C38 48 46 52 50 48 Z" fill={palette.leaf} fillOpacity="0.7" />
-        {[0, 60, 120, 180, 240, 300].map((d) => (
-          <ellipse
-            key={d}
-            cx="32"
-            cy="16"
-            rx="8.5"
-            ry="13"
-            fill={palette.petal}
-            stroke={type === 'jasmine' ? '#D6E2D1' : 'none'}
-            strokeWidth="1.2"
-            transform={`rotate(${d} 32 32)`}
-          />
-        ))}
-        <circle cx="32" cy="32" r="7.5" fill={palette.center} />
-        <circle cx="32" cy="32" r="2.8" fill="#FFFDF6" fillOpacity="0.9" />
-      </svg>
-    </div>
-  );
-};
-
-/* =========================================================
-   LIGHTWEIGHT 3D THREE.JS AMBIENT SCENE (Instanced Petals + Rings)
-   ========================================================= */
-function WeddingThreeScene() {
-  const mountRef = useRef(null);
+/* =====================================================================
+   OPTIMIZED THREE.JS 3D AMBIENT SCENE (Instanced Petals + Halo Ring)
+   ===================================================================== */
+function AmbientThreeCanvas() {
+  const containerRef = useRef(null);
 
   useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
+    const el = containerRef.current;
+    if (!el) return;
 
     let renderer;
     try {
@@ -526,1073 +282,1484 @@ function WeddingThreeScene() {
       return;
     }
 
-    const getDims = () => ({
-      w: Math.max(window.innerWidth, 1),
-      h: Math.max(window.innerHeight, 1),
-    });
-
-    const { w, h } = getDims();
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let w = window.innerWidth;
+    let h = window.innerHeight;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h);
     renderer.setClearColor(0x000000, 0);
-    container.appendChild(renderer.domElement);
+    el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog('#FAF8F1', 6, 17);
+    const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 40);
+    camera.position.set(0, 0, 8.6);
 
-    const camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 40);
-    camera.position.set(0, 0.2, 8.2);
+    scene.add(new THREE.AmbientLight('#FFFDF8', 1.2));
+    const keyLight = new THREE.DirectionalLight('#FFEEDB', 0.9);
+    keyLight.position.set(3, 5, 6);
+    scene.add(keyLight);
+    scene.add(new THREE.HemisphereLight('#EAF5FC', '#F6E8DE', 0.65));
 
-    const ambient = new THREE.AmbientLight('#FFFDF8', 1.15);
-    scene.add(ambient);
+    /* Subtle 3D interlocking golden + coastal-blue halo rings */
+    const ringGroup = new THREE.Group();
+    ringGroup.position.set(0, 0.25, -2.5);
+    scene.add(ringGroup);
 
-    const dirLight = new THREE.DirectionalLight('#FFEED1', 1.1);
-    dirLight.position.set(4, 6, 5);
-    scene.add(dirLight);
-
-    const sageLight = new THREE.HemisphereLight('#F2F7EE', '#EEDDD6', 0.85);
-    scene.add(sageLight);
-
-    /* Delicate interlocking champagne-gold rings + sage floral halo */
-    const centerGroup = new THREE.Group();
-    centerGroup.position.set(0, 0.4, -1.6);
-    scene.add(centerGroup);
-
-    const ringGeo = new THREE.TorusGeometry(1.45, 0.045, 16, 64);
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: '#D5B778',
-      roughness: 0.28,
-      metalness: 0.65,
+    const ringGeo = new THREE.TorusGeometry(2.15, 0.02, 12, 72);
+    const ringMatBlue = new THREE.MeshStandardMaterial({
+      color: '#6AA7CC',
+      metalness: 0.35,
+      roughness: 0.35,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.16,
     });
-    const sageHaloMat = new THREE.MeshStandardMaterial({
-      color: '#9EB994',
-      roughness: 0.65,
-      metalness: 0.08,
+    const ringMatGold = new THREE.MeshStandardMaterial({
+      color: '#D5B56E',
+      metalness: 0.55,
+      roughness: 0.3,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.2,
     });
+    const r1 = new THREE.Mesh(ringGeo, ringMatBlue);
+    r1.rotation.set(0.35, 0.25, 0);
+    const r2 = new THREE.Mesh(ringGeo, ringMatGold);
+    r2.scale.setScalar(0.82);
+    r2.rotation.set(-0.3, -0.45, 0.3);
+    ringGroup.add(r1, r2);
 
-    const ringA = new THREE.Mesh(ringGeo, goldMat);
-    ringA.position.x = -0.58;
-    ringA.rotation.set(0.35, 0.4, 0.2);
-
-    const ringB = new THREE.Mesh(ringGeo, goldMat);
-    ringB.position.x = 0.58;
-    ringB.rotation.set(-0.35, -0.3, -0.2);
-
-    const outerHaloGeo = new THREE.TorusGeometry(2.65, 0.018, 12, 72);
-    const outerHalo = new THREE.Mesh(outerHaloGeo, sageHaloMat);
-    outerHalo.rotation.x = 0.25;
-
-    centerGroup.add(ringA, ringB, outerHalo);
-
-    /* Single draw-call InstancedMesh of softly cupped floating 3D petals */
-    const petalCount = window.innerWidth < 640 ? 38 : 64;
-    const petalGeo = new THREE.PlaneGeometry(0.24, 0.34, 2, 2);
+    /* Single draw-call InstancedMesh for petals + light sparkles */
+    const count = w < 640 ? 28 : 48;
+    const petalGeo = new THREE.PlaneGeometry(0.16, 0.24, 2, 2);
     const pos = petalGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const py = pos.getY(i);
-      pos.setZ(i, -(px * px * 2.2) + py * 0.22);
+      pos.setZ(i, -(px * px * 2.5) + py * 0.18);
     }
     petalGeo.computeVertexNormals();
 
     const petalMat = new THREE.MeshStandardMaterial({
       color: '#FFFFFF',
-      roughness: 0.72,
-      metalness: 0.0,
+      roughness: 0.7,
+      metalness: 0,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.78,
     });
 
-    const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, petalCount);
-    const paletteHex = ['#F3C3C6', '#F8DF95', '#FFFDF5', '#C2D8B8', '#E2CEF2', '#F5CDD0'];
-    const tempColor = new THREE.Color();
-
-    const petalsData = [];
-    for (let i = 0; i < petalCount; i++) {
-      tempColor.set(paletteHex[i % paletteHex.length]);
-      petalMesh.setColorAt(i, tempColor);
-      petalsData.push({
-        x: (Math.random() - 0.5) * 14,
-        y: (Math.random() - 0.5) * 11,
-        z: (Math.random() - 0.5) * 6 - 1.2,
-        speedY: 0.0045 + Math.random() * 0.007,
-        swayAmp: 0.25 + Math.random() * 0.55,
-        swaySpeed: 0.4 + Math.random() * 0.65,
+    const mesh = new THREE.InstancedMesh(petalGeo, petalMat, count);
+    const colors = ['#F4C6CB', '#9CCCE8', '#F8DF95', '#FFFDF8', '#BFD9B8'];
+    const cTmp = new THREE.Color();
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      cTmp.set(colors[i % colors.length]);
+      mesh.setColorAt(i, cTmp);
+      items.push({
+        x: (Math.random() - 0.5) * 12,
+        y: (Math.random() - 0.5) * 10,
+        z: (Math.random() - 0.5) * 4 - 1.2,
+        vy: 0.0038 + Math.random() * 0.005,
+        sway: 0.2 + Math.random() * 0.4,
+        speed: 0.4 + Math.random() * 0.5,
         phase: Math.random() * Math.PI * 2,
         rx: Math.random() * Math.PI,
         ry: Math.random() * Math.PI,
         rz: Math.random() * Math.PI,
         vrx: (Math.random() - 0.5) * 0.012,
-        vry: (Math.random() - 0.5) * 0.014,
-        scale: 0.55 + Math.random() * 0.75,
+        vry: (Math.random() - 0.5) * 0.012,
+        s: 0.55 + Math.random() * 0.7,
       });
     }
-    if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
-    scene.add(petalMesh);
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    scene.add(mesh);
 
     const dummy = new THREE.Object3D();
-    let scrollProgress = 0;
     let targetScroll = 0;
+    let scrollLerp = 0;
+    let pointerX = 0;
+    let pointerY = 0;
     let paused = document.hidden;
     let rafId = 0;
 
     const onScroll = () => {
-      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-      targetScroll = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+      const maxS = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      targetScroll = Math.min(Math.max(window.scrollY / maxS, 0), 1);
     };
-
+    const onPointer = (e) => {
+      pointerX = (e.clientX / window.innerWidth - 0.5) * 0.6;
+      pointerY = (e.clientY / window.innerHeight - 0.5) * 0.4;
+    };
     const onResize = () => {
-      const dims = getDims();
-      camera.aspect = dims.w / dims.h;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(dims.w, dims.h);
+      renderer.setSize(w, h);
     };
-
-    const onVisibility = () => {
+    const onVis = () => {
       paused = document.hidden;
       if (!paused && !rafId) {
-        rafId = requestAnimationFrame(animate);
+        last = performance.now();
+        rafId = requestAnimationFrame(tick);
       }
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointermove', onPointer, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('visibilitychange', onVis);
     onScroll();
 
     let last = performance.now();
-    const animate = (now) => {
+    const tick = (now) => {
       if (paused) {
         rafId = 0;
         return;
       }
-      const dt = Math.min((now - last) / 16.67, 2.2);
+      const dt = Math.min((now - last) / 16.67, 2);
       last = now;
       const t = now * 0.001;
 
-      scrollProgress += (targetScroll - scrollProgress) * 0.055;
+      scrollLerp += (targetScroll - scrollLerp) * 0.05;
+      ringGroup.rotation.y = t * 0.14 + scrollLerp * 1.4 + pointerX * 0.4;
+      ringGroup.rotation.x = Math.sin(t * 0.25) * 0.1 + pointerY * 0.3 + scrollLerp * 0.4;
+      ringGroup.position.y = 0.25 - scrollLerp * 1.2;
 
-      centerGroup.rotation.y = t * 0.14 + scrollProgress * 1.4;
-      centerGroup.rotation.x = Math.sin(t * 0.25) * 0.12 + scrollProgress * 0.35;
-      centerGroup.position.y = 0.55 - scrollProgress * 1.45;
-      outerHalo.rotation.z = t * 0.12;
-
-      camera.position.y = 0.2 - scrollProgress * 0.5;
-      camera.position.z = 8.2 - Math.sin(scrollProgress * Math.PI) * 0.9;
-
-      for (let i = 0; i < petalCount; i++) {
-        const p = petalsData[i];
-        p.y -= p.speedY * dt;
+      for (let i = 0; i < count; i++) {
+        const p = items[i];
+        p.y -= p.vy * dt;
         p.rx += p.vrx * dt;
         p.ry += p.vry * dt;
-        if (p.y < -5.8) {
-          p.y = 6.1;
-          p.x = (Math.random() - 0.5) * 14;
+        if (p.y < -5.5) {
+          p.y = 5.6;
+          p.x = (Math.random() - 0.5) * 12;
         }
-        dummy.position.set(p.x + Math.sin(t * p.swaySpeed + p.phase) * p.swayAmp, p.y, p.z);
+        dummy.position.set(p.x + Math.sin(t * p.speed + p.phase) * p.sway, p.y, p.z);
         dummy.rotation.set(p.rx, p.ry, p.rz);
-        dummy.scale.setScalar(p.scale);
+        dummy.scale.setScalar(p.s);
         dummy.updateMatrix();
-        petalMesh.setMatrixAt(i, dummy.matrix);
+        mesh.setMatrixAt(i, dummy.matrix);
       }
-      petalMesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = true;
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
+      rafId = requestAnimationFrame(tick);
     };
-
-    rafId = requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('resize', onResize);
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', onVis);
       ringGeo.dispose();
-      outerHaloGeo.dispose();
+      ringMatBlue.dispose();
+      ringMatGold.dispose();
       petalGeo.dispose();
-      goldMat.dispose();
-      sageHaloMat.dispose();
       petalMat.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
     };
   }, []);
 
-  return <div ref={mountRef} className="pointer-events-none fixed inset-0 z-0" aria-hidden="true" />;
+  return <div ref={containerRef} className="pointer-events-none fixed inset-0 z-0" aria-hidden="true" />;
 }
 
-/* =========================================================
-   EXPLOSIVE TOP FLOWER FOUNTAIN ("Phoolon Ka Fawwara")
-   ========================================================= */
-function FlowerFountainCanvas({ burstId }) {
-  const canvasRef = useRef(null);
+/* =====================================================================
+   BURST CANVAS (Petals + tiny hearts on card flip / RSVP submit)
+   ===================================================================== */
+function CelebrationCanvas({ burstKey }) {
+  const ref = useRef(null);
 
   useEffect(() => {
-    if (!burstId) return;
-    const canvas = canvasRef.current;
+    if (!burstKey) return;
+    const canvas = ref.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const resize = () => {
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    const count = width < 640 ? 125 : 185;
-
-    const flowerPalette = [
-      { petal: '#F4B8BA', center: '#F6D884' },
-      { petal: '#F9D67A', center: '#DC8E30' },
-      { petal: '#FFFDF6', center: '#E7C261' },
-      { petal: '#F3C7D5', center: '#F7DD8B' },
-      { petal: '#DDC9F0', center: '#F3D687' },
-      { petal: '#C1DAB5', center: '#F7DF90' },
-    ];
-    const leafColors = ['#8FB287', '#A6C49D', '#799D73'];
-    const particles = [];
-
-    for (let i = 0; i < count; i++) {
-      const originWave = i % 3;
-      const startX =
-        originWave === 0
-          ? width * 0.5 + (Math.random() - 0.5) * 90
-          : originWave === 1
-          ? width * 0.25 + (Math.random() - 0.5) * 70
-          : width * 0.75 + (Math.random() - 0.5) * 70;
-      const startY = -12 + Math.random() * 24;
-      const spreadX = (Math.random() - 0.5) * (width < 640 ? 8.5 : 13.5);
-      const speedY = originWave === 0 ? -(1.2 + Math.random() * 2.2) : 0.8 + Math.random() * 3.8;
-      const kind = Math.random() < 0.42 ? 'blossom' : Math.random() < 0.8 ? 'petal' : 'leaf';
-      const colors = flowerPalette[Math.floor(Math.random() * flowerPalette.length)];
-      particles.push({
-        x: startX,
-        y: startY,
-        vx: spreadX,
-        vy: speedY,
-        gravity: kind === 'blossom' ? 0.088 + Math.random() * 0.04 : 0.068 + Math.random() * 0.036,
-        drag: 0.992,
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.11,
-        swayFreq: 0.025 + Math.random() * 0.03,
-        swayAmp: 0.5 + Math.random() * 1.4,
-        age: -Math.floor(Math.random() * 26),
-        size: kind === 'blossom' ? 9 + Math.random() * 9 : 7 + Math.random() * 7,
-        kind,
-        petalColor: colors.petal,
-        centerColor: colors.center,
-        leafColor: leafColors[Math.floor(Math.random() * leafColors.length)],
-        opacity: 1,
-      });
-    }
+    const count = w < 640 ? 75 : 120;
+    const palette = ['#D95B55', '#58A0C9', '#F4C96B', '#F2BAC0', '#97C5A0', '#FFFDF8'];
+    const particles = Array.from({ length: count }, (_, i) => ({
+      x: i % 2 === 0 ? w * 0.5 + (Math.random() - 0.5) * 90 : Math.random() * w,
+      y: i % 2 === 0 ? h * 0.35 : -20,
+      vx: (Math.random() - 0.5) * 9,
+      vy: i % 2 === 0 ? -(2 + Math.random() * 6) : 1 + Math.random() * 3.5,
+      g: 0.11 + Math.random() * 0.05,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.14,
+      size: 6 + Math.random() * 7,
+      color: palette[i % palette.length],
+      alpha: 1,
+    }));
 
     let rafId = 0;
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height);
-      let active = 0;
-
+    const loop = () => {
+      ctx.clearRect(0, 0, w, h);
+      let alive = 0;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.age += 1;
-        if (p.age < 0) {
-          active++;
-          continue;
-        }
-        p.vx *= p.drag;
-        p.vy += p.gravity;
-        p.x += p.vx + Math.sin(p.age * p.swayFreq) * p.swayAmp;
+        p.vx *= 0.99;
+        p.vy += p.g;
+        p.x += p.vx;
         p.y += p.vy;
-        p.rot += p.vrot;
-
-        if (p.y > height - 90) {
-          p.opacity = Math.max(0, 1 - (p.y - (height - 90)) / 130);
-        }
-        if (p.y > height + 50 || p.opacity <= 0.02) continue;
-
-        active++;
+        p.rot += p.vr;
+        if (p.y > h - 80) p.alpha = Math.max(0, 1 - (p.y - (h - 80)) / 100);
+        if (p.alpha <= 0.02 || p.y > h + 30) continue;
+        alive++;
         ctx.save();
-        ctx.globalAlpha = p.opacity;
+        ctx.globalAlpha = p.alpha;
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
-
-        if (p.kind === 'blossom') {
-          ctx.fillStyle = p.petalColor;
-          for (let k = 0; k < 5; k++) {
-            ctx.rotate((Math.PI * 2) / 5);
-            ctx.beginPath();
-            ctx.ellipse(0, -p.size * 0.55, p.size * 0.38, p.size * 0.56, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.fillStyle = p.centerColor;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 0.3, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.kind === 'petal') {
-          ctx.fillStyle = p.petalColor;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.48, p.size * 0.88, 0, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = p.leafColor;
-          ctx.beginPath();
-          ctx.moveTo(0, -p.size);
-          ctx.quadraticCurveTo(p.size * 0.65, 0, 0, p.size);
-          ctx.quadraticCurveTo(-p.size * 0.65, 0, 0, -p.size);
-          ctx.fill();
-        }
-
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 0.48, p.size * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
-
-      if (active > 0) {
-        rafId = requestAnimationFrame(draw);
-      } else {
-        ctx.clearRect(0, 0, width, height);
-      }
+      if (alive > 0) rafId = requestAnimationFrame(loop);
+      else ctx.clearRect(0, 0, w, h);
     };
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [burstKey]);
 
-    rafId = requestAnimationFrame(draw);
-    window.addEventListener('resize', resize, { passive: true });
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-    };
-  }, [burstId]);
+  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-50" aria-hidden="true" />;
+}
 
+/* =====================================================================
+   MINI WOODEN BOAT SVG (Matches video loader & floating lake boat)
+   ===================================================================== */
+function RivaBoatSVG({ size = 84 }) {
   return (
-    <canvas
-      ref={canvasRef}
-      className="pointer-events-none fixed inset-0 z-40"
-      aria-hidden="true"
-    />
+    <svg width={size} height={size * 0.72} viewBox="0 0 120 86" fill="none" aria-hidden="true">
+      {/* Gentle waves underneath */}
+      <path d="M10 64 Q26 58 42 64 T74 64 T110 64" stroke="#6BB6DD" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M18 73 Q34 68 50 73 T82 73 T104 73" stroke="#A7D8F0" strokeWidth="2.2" strokeLinecap="round" />
+      {/* Tiny flag */}
+      <line x1="25" y1="30" x2="25" y2="44" stroke="#6E492D" strokeWidth="2" />
+      <path d="M25 30 L12 34 L25 38 Z" fill="#D94F48" />
+      {/* Wooden hull */}
+      <path d="M18 46 L104 42 L94 59 Q58 64 24 58 Z" fill="#D97332" stroke="#8C4218" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M21 51 L99 47" stroke="#F9EAD4" strokeWidth="2.4" strokeLinecap="round" />
+      {/* Cabin / Seats */}
+      <path d="M36 45 L44 33 L74 32 L82 43 Z" fill="#FAF2E4" stroke="#B68B5A" strokeWidth="1.6" />
+      <path d="M46 35 L72 34 L77 42 L42 43 Z" fill="#63B2DB" fillOpacity="0.88" />
+      <rect x="28" y="42" width="12" height="4" rx="2" fill="#DC514A" />
+      {/* Sun reflection dot */}
+      <circle cx="52" cy="37" r="2.2" fill="#FFFFFF" fillOpacity="0.8" />
+    </svg>
   );
 }
 
-/* =========================================================
-   SMOOTH SCROLL REVEAL WRAPPER (Zero Lag IntersectionObserver)
-   ========================================================= */
-function Reveal({ children, className = '', delay = 0 }) {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
+/* =====================================================================
+   FLORAL ENTWINED MONOGRAM ("S & Y" like video hero crest)
+   ===================================================================== */
+function HeroMonogramSVG({ left = 'S', right = 'Y' }) {
+  return (
+    <div className="relative mx-auto flex h-40 w-64 sm:h-48 sm:w-80 items-center justify-center select-none">
+      {/* Decorative botanical wreath svg behind/around monogram */}
+      <svg viewBox="0 0 320 190" className="absolute inset-0 h-full w-full pointer-events-none" fill="none" aria-hidden="true">
+        {/* Soft eucalyptus vines */}
+        <path d="M78 128 C58 84 82 34 150 28" stroke="#6F9D85" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M242 62 C264 106 238 156 172 162" stroke="#6F9D85" strokeWidth="2.2" strokeLinecap="round" />
+        {/* Sage Leaves */}
+        <path d="M84 96 C60 88 54 64 74 58 C88 68 90 84 84 96 Z" fill="#85B399" fillOpacity="0.9" />
+        <path d="M112 52 C98 28 118 10 134 22 C132 38 124 46 112 52 Z" fill="#A5CBB3" fillOpacity="0.88" />
+        <path d="M236 96 C262 104 268 128 248 134 C234 124 230 108 236 96 Z" fill="#85B399" fillOpacity="0.9" />
+        <path d="M206 138 C222 160 202 178 186 168 C186 152 194 144 206 138 Z" fill="#A5CBB3" fillOpacity="0.88" />
+        {/* Top-Right Coral Rose */}
+        <g transform="translate(226, 46)">
+          {[0, 60, 120, 180, 240, 300].map((d) => (
+            <ellipse key={d} cx="0" cy="-9" rx="7" ry="10" fill="#E88A82" fillOpacity="0.92" transform={`rotate(${d})`} />
+          ))}
+          <circle cx="0" cy="0" r="5" fill="#F7D27A" />
+        </g>
+        {/* Bottom-Left Blush Peony */}
+        <g transform="translate(92, 134)">
+          {[0, 60, 120, 180, 240, 300].map((d) => (
+            <ellipse key={d} cx="0" cy="-9" rx="7.5" ry="10.5" fill="#F3B7B9" transform={`rotate(${d})`} />
+          ))}
+          <circle cx="0" cy="0" r="4.8" fill="#F6D57C" />
+        </g>
+        {/* Tiny Accent Yellow & White Buds */}
+        <g transform="translate(154, 24)">
+          {[0, 72, 144, 216, 288].map((d) => (
+            <ellipse key={d} cx="0" cy="-5" rx="4" ry="6" fill="#F7D77F" transform={`rotate(${d})`} />
+          ))}
+          <circle cx="0" cy="0" r="2.8" fill="#D98F34" />
+        </g>
+        <circle cx="198" cy="158" r="4.5" fill="#9ACCE8" />
+        <circle cx="116" cy="40" r="3.8" fill="#FFFDF6" stroke="#C5D9C7" strokeWidth="1" />
+        <circle cx="242" cy="76" r="3.2" fill="#F7D77F" />
+        <circle cx="76" cy="112" r="3.5" fill="#9ACCE8" />
+      </svg>
+
+      {/* Big Coastal-Teal Serif Interlocked Monogram */}
+      <div className="relative z-10 flex items-center justify-center leading-none">
+        <span
+          className="font-serif-display text-[92px] sm:text-[116px] font-semibold text-[#3C88AE] -mr-4 sm:-mr-5"
+          style={{ textShadow: '0 6px 24px rgba(60,136,174,0.16)' }}
+        >
+          {left}
+        </span>
+        <span className="font-hand text-3xl sm:text-4xl text-[#C89B54] translate-y-4 z-20 px-1">
+          &amp;
+        </span>
+        <span
+          className="font-serif-display text-[88px] sm:text-[110px] font-semibold text-[#4B98B6] -ml-3 sm:-ml-4 translate-y-2"
+          style={{ textShadow: '0 6px 24px rgba(75,152,182,0.15)' }}
+        >
+          {right}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   HERO PARALLAX LAKESIDE VILLA ILLUSTRATION (Vector Painterly 3D Layers)
+   ===================================================================== */
+function HeroVillaScene({ scrollY }) {
+  const backShift = Math.min(scrollY * 0.08, 45);
+  const midShift = Math.min(scrollY * 0.14, 70);
+  const boatShift = Math.min(scrollY * 0.19, 85);
+
+  return (
+    <div className="relative w-full h-[54vh] min-h-[340px] max-h-[520px] overflow-hidden select-none">
+      {/* Distant sky & hazy hills layer */}
+      <svg
+        viewBox="0 0 1200 540"
+        preserveAspectRatio="xMidYMax slice"
+        className="absolute inset-0 h-full w-full will-change-transform"
+        style={{ transform: `translate3d(0, ${backShift}px, 0)` }}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FBFBF8" />
+            <stop offset="55%" stopColor="#EBF5FB" />
+            <stop offset="100%" stopColor="#C9E5F4" />
+          </linearGradient>
+          <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9ABCA6" />
+            <stop offset="100%" stopColor="#6D947E" />
+          </linearGradient>
+          <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#6DBCE2" />
+            <stop offset="45%" stopColor="#3B94C2" />
+            <stop offset="100%" stopColor="#26719D" />
+          </linearGradient>
+          <linearGradient id="villaWall" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FCE7B6" />
+            <stop offset="100%" stopColor="#EBC67E" />
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="540" fill="url(#skyGrad)" />
+        {/* Soft sunlit mountain silhouettes */}
+        <path d="M0 320 Q180 185 400 250 T860 220 T1200 270 L1200 540 L0 540 Z" fill="#C4D8D2" />
+        <path d="M0 330 Q220 225 460 275 T940 245 T1200 295 L1200 540 L0 540 Z" fill="url(#hillBack)" />
+      </svg>
+
+      {/* Midground lush cypress hillside + cream-ochre heritage villa */}
+      <svg
+        viewBox="0 0 1200 540"
+        preserveAspectRatio="xMidYMax slice"
+        className="absolute inset-0 h-full w-full will-change-transform"
+        style={{ transform: `translate3d(0, ${midShift * 0.45}px, 0)` }}
+        aria-hidden="true"
+      >
+        {/* Terraced lush peninsula */}
+        <path d="M0 345 C220 265 440 250 690 295 C920 335 1070 315 1200 285 L1200 415 L0 415 Z" fill="#598249" />
+        <path d="M0 375 C210 315 470 310 730 345 C960 375 1100 355 1200 335 L1200 420 L0 420 Z" fill="#466F39" />
+
+        {/* Autumn golden trees accenting the green (just like video!) */}
+        {[
+          { x: 180, y: 315, r: 34, c: '#E1B145' },
+          { x: 245, y: 300, r: 42, c: '#CF9336' },
+          { x: 960, y: 308, r: 38, c: '#D8A23C' },
+          { x: 1030, y: 295, r: 48, c: '#8BA652' },
+          { x: 870, y: 325, r: 32, c: '#E3B84E' },
+        ].map((tr, i) => (
+          <circle key={i} cx={tr.x} cy={tr.y} r={tr.r} fill={tr.c} fillOpacity="0.9" />
+        ))}
+
+        {/* Iconic tall Italian Cypress trees */}
+        {[120, 152, 315, 342, 420, 745, 780, 825, 920, 1085, 1120].map((cx, i) => {
+          const h = i % 3 === 0 ? 115 : i % 2 === 0 ? 94 : 78;
+          const base = i % 2 === 0 ? 378 : 362;
+          return (
+            <ellipse key={cx} cx={cx} cy={base - h * 0.45} rx={i % 2 === 0 ? 12 : 10} ry={h * 0.55} fill="#2A4D2A" />
+          );
+        })}
+
+        {/* Grand Cream-Ochre Villa perched over lake */}
+        <g transform="translate(465, 215)">
+          {/* Shadow */}
+          <rect x="-12" y="138" width="295" height="24" rx="8" fill="#2B4828" fillOpacity="0.4" />
+          {/* Side Wing Left */}
+          <rect x="0" y="68" width="84" height="80" fill="#F2D79B" stroke="#AE884A" strokeWidth="1.5" />
+          <polygon points="-8,70 42,42 92,70" fill="#C96B42" />
+          {/* Side Wing Right */}
+          <rect x="184" y="62" width="90" height="86" fill="#ECCF8F" stroke="#AE884A" strokeWidth="1.5" />
+          <polygon points="176,64 229,34 282,64" fill="#BD5E38" />
+          {/* Center Tower Mansion */}
+          <rect x="74" y="34" width="122" height="116" fill="#FCEAC2" stroke="#AE884A" strokeWidth="1.8" />
+          <polygon points="62,38 135,-4 208,38" fill="#C5623A" />
+          {/* Upper Arched Windows */}
+          {[94, 126, 158].map((wx) => (
+            <g key={wx}>
+              <path d={`M${wx} 82 L${wx} 62 A8 8 0 0 1 ${wx + 16} 62 L${wx + 16} 82 Z`} fill="#496859" />
+              <rect x={wx - 4} y="62" width="4" height="20" fill="#5D8468" />
+              <rect x={wx + 16} y="62" width="4" height="20" fill="#5D8468" />
+            </g>
+          ))}
+          {/* Loggia Arches Ground Floor */}
+          {[88, 122, 156].map((ax) => (
+            <path key={`a-${ax}`} d={`M${ax} 148 L${ax} 112 A11 11 0 0 1 ${ax + 22} 112 L${ax + 22} 148 Z`} fill="#3E4E42" />
+          ))}
+          {/* Wing Windows */}
+          {[18, 48].map((wx) => (
+            <rect key={`lw-${wx}`} x={wx} y="92" width="16" height="26" rx="2" fill="#4E6D5D" />
+          ))}
+          {[206, 238].map((wx) => (
+            <rect key={`rw-${wx}`} x={wx} y="88" width="16" height="26" rx="2" fill="#4E6D5D" />
+          ))}
+          {/* Terracotta stone balustrade overlooking water */}
+          <rect x="-24" y="148" width="320" height="16" fill="#E6D8B8" stroke="#9B865B" strokeWidth="1.2" />
+        </g>
+
+        {/* Bright foreground greenery frames */}
+        <path d="M0 390 Q80 350 185 385 Q280 355 375 398 L0 418 Z" fill="#3B6232" />
+        <path d="M840 395 Q940 355 1045 385 Q1135 340 1200 370 L1200 420 L840 420 Z" fill="#345A2D" />
+      </svg>
+
+      {/* Foreground Lake Water + Shimmer + Bobbing Boat */}
+      <svg
+        viewBox="0 0 1200 180"
+        preserveAspectRatio="none"
+        className="absolute bottom-0 left-0 right-0 h-[31%] w-full"
+        aria-hidden="true"
+      >
+        <rect width="1200" height="180" fill="url(#waterGrad)" />
+        {/* Villa water reflection */}
+        <rect x="465" y="12" width="270" height="58" rx="18" fill="#FCE5B0" fillOpacity="0.22" />
+        {/* Gentle animated water shimmer lines */}
+        <g className="water-shimmer">
+          <path d="M120 42 H290 M420 28 H620 M760 54 H960 M220 92 H410 M580 112 H810 M890 128 H1080 M95 142 H240" stroke="#D8F1FC" strokeWidth="3" strokeLinecap="round" strokeOpacity="0.55" />
+          <path d="M310 66 H480 M640 76 H770 M470 148 H660" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.45" />
+        </g>
+      </svg>
+
+      {/* Tiny cute floating wooden boat drifting gently on the lake */}
+      <div
+        className="absolute bottom-[9%] right-[16%] sm:right-[24%] boat-bob will-change-transform drop-shadow-md"
+        style={{ transform: `translate3d(-${boatShift * 0.6}px, 0, 0)` }}
+      >
+        <RivaBoatSVG size={78} />
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   3D FLIPPABLE PLAYING CARD (Bride = Queen of Hearts, Groom = King of Hearts)
+   ===================================================================== */
+function PlayingCard3D({
+  role,
+  rank,
+  name,
+  monogram,
+  photoSrc,
+  note,
+  accent,
+  flipped,
+  onToggle,
+}) {
+  const [imgErr, setImgErr] = useState(false);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const hasImg = Boolean(photoSrc && !imgErr);
+
+  const handleMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ rx: -py * 10, ry: px * 12 });
+  };
+
+  return (
+    <div className="flex flex-col items-center">
+      <button
+        type="button"
+        onClick={onToggle}
+        onPointerMove={handleMove}
+        onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
+        aria-label={`${role} playing card — tap to flip`}
+        className="group relative h-[325px] w-[228px] sm:h-[360px] sm:w-[252px] cursor-pointer focus:outline-none"
+        style={{ perspective: '1200px' }}
+      >
+        <div
+          className="relative h-full w-full transition-transform duration-700 will-change-transform"
+          style={{
+            transformStyle: 'preserve-3d',
+            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry + (flipped ? 180 : 0)}deg)`,
+          }}
+        >
+          {/* FRONT FACE: Ornate Luxury Card Back with Q♥ / K♥ Corners */}
+          <div
+            className="absolute inset-0 flex flex-col items-center justify-center rounded-[20px] border border-[#D4E2EA] bg-[#FFFFFF] p-3 shadow-[0_18px_38px_rgba(45,86,112,0.14)]"
+            style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+          >
+            {/* Top-left rank */}
+            <div className="absolute left-3 top-2.5 flex flex-col items-center leading-none text-[#D64B46]">
+              <span className="font-serif-display text-xl font-bold">{rank}</span>
+              <span className="text-sm">♥</span>
+            </div>
+            {/* Bottom-right rotated rank */}
+            <div className="absolute bottom-2.5 right-3 flex rotate-180 flex-col items-center leading-none text-[#D64B46]">
+              <span className="font-serif-display text-xl font-bold">{rank}</span>
+              <span className="text-sm">♥</span>
+            </div>
+
+            {/* Intricate Patterned Inner Card Frame */}
+            <div
+              className="relative flex h-[86%] w-[78%] flex-col items-center justify-center overflow-hidden rounded-[14px] border border-[#DFC994]"
+              style={{
+                background:
+                  role === 'THE BRIDE'
+                    ? 'repeating-linear-gradient(45deg, #EDF5FA 0px, #EDF5FA 8px, #FFFFFF 8px, #FFFFFF 16px)'
+                    : 'repeating-linear-gradient(-45deg, #F6F1E4 0px, #F6F1E4 8px, #FFFFFF 8px, #FFFFFF 16px)',
+              }}
+            >
+              <div className="absolute inset-2 rounded-[10px] border border-dashed border-[#8EB8D1]" />
+              <div className="relative z-10 flex h-24 w-24 flex-col items-center justify-center rounded-full border-2 border-[#D9C082] bg-[#FFFDF8] shadow-md transition-transform duration-300 group-hover:scale-105">
+                <span className="font-serif-display text-5xl font-semibold leading-none" style={{ color: accent }}>
+                  {monogram}
+                </span>
+              </div>
+              <p className="relative z-10 mt-4 rounded-full bg-[#FFFFFF]/90 px-3 py-0.5 text-xs font-semibold text-[#567C94] shadow-sm">
+                Tap to reveal
+              </p>
+            </div>
+          </div>
+
+          {/* BACK FACE: Reveals Bride / Groom Photo & Script Name */}
+          <div
+            className="absolute inset-0 flex flex-col items-center justify-between rounded-[20px] border border-[#D4E2EA] bg-[#FFFDF9] p-3.5 shadow-[0_18px_38px_rgba(45,86,112,0.16)]"
+            style={{
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg)',
+            }}
+          >
+            {/* Corners */}
+            <div className="absolute left-3 top-2.5 flex flex-col items-center leading-none text-[#D64B46]">
+              <span className="font-serif-display text-lg font-bold">{rank}</span>
+              <span className="text-xs">♥</span>
+            </div>
+            <div className="absolute bottom-2.5 right-3 flex rotate-180 flex-col items-center leading-none text-[#D64B46]">
+              <span className="font-serif-display text-lg font-bold">{rank}</span>
+              <span className="text-xs">♥</span>
+            </div>
+
+            <span className="mt-0.5 text-[11px] font-semibold tracking-[0.18em] text-[#6D8B9D]">
+              {rank === 'Q' ? 'BRIDE' : 'GROOM'}
+            </span>
+
+            {/* Portrait Window */}
+            <div className="relative my-2 h-[68%] w-[82%] overflow-hidden rounded-2xl border border-[#DFD2B2] bg-gradient-to-b from-[#EDF5FA] via-[#FAF6EE] to-[#F7ECE8]">
+              {hasImg ? (
+                <img
+                  src={photoSrc}
+                  alt={name}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setImgErr(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center">
+                  {/* Artistic floral silhouette avatar */}
+                  <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#FFFDF8] bg-[#FFFFFF]/80 shadow-sm">
+                    <svg viewBox="0 0 80 80" className="h-16 w-16" fill="none" aria-hidden="true">
+                      <circle cx="40" cy="30" r="14" fill={rank === 'Q' ? '#F1BFC3' : '#9CC4DC'} />
+                      <path
+                        d={rank === 'Q' ? 'M16 70 C18 48 62 48 64 70 Z' : 'M15 70 L28 48 L52 48 L65 70 Z'}
+                        fill={rank === 'Q' ? '#E49DA3' : '#588EB0'}
+                      />
+                      <circle cx="40" cy="27" r="9" fill="#FFFDF6" fillOpacity="0.45" />
+                    </svg>
+                  </div>
+                  <p className="text-xs font-semibold text-[#567A8E]">Add {name}&apos;s Photo</p>
+                  <p className="mt-0.5 text-[10px] text-[#7F99A8]">in WEDDING_CONFIG</p>
+                </div>
+              )}
+            </div>
+
+            <div className="text-center pb-1">
+              <p className="font-hand text-2xl font-bold leading-none" style={{ color: accent }}>
+                {name}
+              </p>
+              <p className="mt-1 px-4 text-[11px] leading-snug text-[#687E8C]">{note}</p>
+            </div>
+          </div>
+        </div>
+      </button>
+
+      <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold tracking-[0.22em] text-[#5B7789]">
+        <span>{role}</span>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   ORDER OF THE DAY — STRIPED BG + SELF-DRAWING ROPE FRAME + TURTLE
+   ===================================================================== */
+function OrderOfTheDaySection({ onDownloadICS }) {
+  const sectionRef = useRef(null);
+  const [drawn, setDrawn] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = sectionRef.current;
     if (!el) return;
     if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
+      setDrawn(true);
       return;
     }
     const io = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          setVisible(true);
+          setDrawn(true);
           io.unobserve(el);
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.16 }
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
   return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out will-change-transform ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-7'
-      } ${className}`}
+    <section
+      ref={sectionRef}
+      className="relative overflow-hidden py-16 px-4 sm:px-6"
+      style={{
+        backgroundImage:
+          'repeating-linear-gradient(90deg, #FBF9F2 0px, #FBF9F2 18px, #E6F1F8 18px, #E6F1F8 28px)',
+      }}
     >
-      {children}
-    </div>
+      <div className="relative mx-auto max-w-md sm:max-w-xl">
+        {/* Card Container with animated hand-drawn coastal blue rope border */}
+        <div className="relative rounded-[28px] bg-[#FCFBF7]/90 px-7 py-14 sm:px-12 sm:py-16 shadow-[0_14px_40px_rgba(52,102,135,0.08)]">
+          {/* Self-drawing curlicue rope border SVG */}
+          <svg
+            viewBox="0 0 420 760"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="
+                M 38 30
+                C 95 16, 155 44, 210 26
+                C 265 10, 325 42, 382 28
+                C 406 22, 412 50, 392 56
+                C 372 62, 372 34, 392 42
+                C 404 95, 398 340, 400 704
+                C 402 728, 374 736, 368 716
+                C 362 696, 390 696, 382 716
+                C 325 742, 265 712, 210 732
+                C 155 748, 95 714, 38 730
+                C 14 736, 8 708, 28 702
+                C 48 696, 48 724, 28 716
+                C 16 655, 22 410, 20 56
+                C 18 32, 46 24, 52 44
+                C 58 64, 30 64, 38 44
+                Z
+              "
+              pathLength="100"
+              stroke="#4D93BC"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{
+                strokeDasharray: 100,
+                strokeDashoffset: drawn ? 0 : 100,
+                transition: 'stroke-dashoffset 2.1s cubic-bezier(0.25, 0.85, 0.35, 1)',
+              }}
+            />
+          </svg>
+
+          {/* Left side watercolor lemons / yellow blossoms */}
+          <svg
+            viewBox="0 0 80 180"
+            className="pointer-events-none absolute -left-5 top-[22%] w-16 sm:w-20 transition-all duration-700"
+            style={{
+              opacity: drawn ? 1 : 0,
+              transform: drawn ? 'scale(1)' : 'scale(0.65)',
+              transitionDelay: '900ms',
+            }}
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M22 140 C16 112 36 86 58 76" stroke="#6E9A74" strokeWidth="2.2" />
+            <ellipse cx="44" cy="60" rx="14" ry="18" fill="#F7D560" transform="rotate(-18 44 60)" />
+            <ellipse cx="26" cy="96" rx="12" ry="15" fill="#F2C849" transform="rotate(22 26 96)" />
+            <path d="M40 94 C58 84 68 96 62 110 C48 110 42 104 40 94 Z" fill="#85AD82" />
+            <g transform="translate(52, 42)">
+              {[0, 72, 144, 216, 288].map((d) => (
+                <ellipse key={d} cx="0" cy="-6" rx="4" ry="6" fill="#FFFFFF" stroke="#D7E4E8" strokeWidth="0.9" transform={`rotate(${d})`} />
+              ))}
+              <circle cx="0" cy="0" r="3" fill="#E8B94A" />
+            </g>
+            <g transform="translate(24, 134)">
+              {[0, 72, 144, 216, 288].map((d) => (
+                <ellipse key={d} cx="0" cy="-6" rx="4" ry="6" fill="#FCE085" transform={`rotate(${d})`} />
+              ))}
+              <circle cx="0" cy="0" r="2.6" fill="#CF8D2E" />
+            </g>
+          </svg>
+
+          {/* Bottom-Right Blue Sea Turtle Motif (matches video frame 00:22–00:25) */}
+          <svg
+            viewBox="0 0 110 110"
+            className="pointer-events-none absolute -bottom-4 -right-3 w-24 sm:w-28 transition-all duration-700"
+            style={{
+              opacity: drawn ? 1 : 0,
+              transform: drawn ? 'scale(1) rotate(-8deg)' : 'scale(0.6) rotate(12deg)',
+              transitionDelay: '1200ms',
+            }}
+            fill="none"
+            aria-hidden="true"
+          >
+            {/* Seaweed sprigs */}
+            <path d="M84 82 Q76 62 86 44 M94 86 Q98 68 90 54" stroke="#7BA693" strokeWidth="2.2" strokeLinecap="round" />
+            {/* Tiny bubbles */}
+            <circle cx="24" cy="28" r="3" stroke="#5EA1C8" strokeWidth="1.5" />
+            <circle cx="34" cy="18" r="2" fill="#9FD0EC" />
+            {/* Turtle Flippers & Head */}
+            <ellipse cx="48" cy="34" rx="8" ry="10" fill="#7AB7DC" stroke="#2D6D95" strokeWidth="1.8" />
+            <path d="M36 48 C18 40 10 52 24 62 Z" fill="#6AAAD1" stroke="#2D6D95" strokeWidth="1.8" />
+            <path d="M62 48 C80 40 88 52 74 62 Z" fill="#6AAAD1" stroke="#2D6D95" strokeWidth="1.8" />
+            <path d="M40 76 L32 90 L44 84 Z" fill="#6AAAD1" stroke="#2D6D95" strokeWidth="1.6" />
+            <path d="M58 76 L66 90 L54 84 Z" fill="#6AAAD1" stroke="#2D6D95" strokeWidth="1.6" />
+            {/* Shell */}
+            <ellipse cx="49" cy="60" rx="18" ry="22" fill="#4E95BF" stroke="#275F84" strokeWidth="2" />
+            <ellipse cx="49" cy="59" rx="10" ry="12" fill="#89C3E3" stroke="#275F84" strokeWidth="1.4" />
+            <path d="M49 38 V47 M49 71 V82 M31 59 H39 M59 59 H67" stroke="#275F84" strokeWidth="1.3" />
+            <circle cx="45" cy="31" r="1.4" fill="#1C4259" />
+            <circle cx="51" cy="31" r="1.4" fill="#1C4259" />
+          </svg>
+
+          {/* Content Inside Rope Frame */}
+          <div className="relative z-10 text-center">
+            <h2 className="font-hand text-4xl sm:text-5xl font-bold text-[#3C88AE]">
+              Order of the Day
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm tracking-[0.14em] uppercase text-[#6E8B9B]">
+              {WEDDING_CONFIG.displayDate}
+            </p>
+
+            <div className="mt-8 space-y-7">
+              {WEDDING_CONFIG.scheduleDays.map((day) => (
+                <div key={day.dayLabel}>
+                  <p className="mb-3 inline-block border-b border-[#D9C38F] pb-1 text-xs sm:text-sm font-semibold tracking-wide text-[#9A7A3A]">
+                    {day.dayLabel}
+                  </p>
+
+                  <div className="space-y-4">
+                    {day.items.map((ev) => (
+                      <div
+                        key={ev.id}
+                        className="group rounded-2xl bg-[#FFFFFF]/75 px-4 py-3 border border-[#E5EFF5] transition hover:border-[#B6D4E6] hover:bg-[#FFFFFF]"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-left">
+                          <div>
+                            <h3 className="font-hand text-2xl font-bold text-[#2F5E79] leading-tight">
+                              {ev.title}
+                            </h3>
+                            <p className="text-xs text-[#647F8F] mt-0.5">
+                              {ev.venue} · <span className="text-[#8B7A4A]">{ev.dress}</span>
+                            </p>
+                          </div>
+
+                          <div className="flex flex-col items-end shrink-0">
+                            <span className="rounded-full bg-[#EDF5FA] px-2.5 py-0.5 text-xs font-semibold text-[#3C7EA4]">
+                              {ev.time}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onDownloadICS(ev)}
+                              className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#608AA1] hover:text-[#2D6E94] cursor-pointer"
+                            >
+                              <Icon name="calendar" className="h-3 w-3" />
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-/* =========================================================
-   COUPLE PHOTO CARD (Supports real URLs + floral placeholder)
-   ========================================================= */
-function PhotoFrame({ photo, onSelect }) {
-  const [failed, setFailed] = useState(false);
-  const hasImage = Boolean(photo.src && !failed);
+/* =====================================================================
+   INTERACTIVE WATERCOLOR MAP SECTION (Matches video map + pin tap)
+   ===================================================================== */
+function VenueMapSection() {
+  const [selectedId, setSelectedId] = useState(WEDDING_CONFIG.venues[0].id);
+  const activeVenue =
+    WEDDING_CONFIG.venues.find((v) => v.id === selectedId) || WEDDING_CONFIG.venues[0];
 
   return (
-    <button
-      type="button"
-      onClick={() => hasImage && onSelect(photo)}
-      className={`group relative overflow-hidden rounded-3xl border border-[#DCE8D5] bg-[#FFFDF8]/90 p-2.5 text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md ${
-        hasImage ? 'cursor-pointer' : 'cursor-default'
-      }`}
-    >
-      <CornerBotanical position="top-right" size="sm" />
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#F4F8EF] via-[#FAF6EC] to-[#F7EAE8]">
-        {hasImage ? (
-          <img
-            src={photo.src}
-            alt={photo.caption}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailed(true)}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-            <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-[#FFFDF8] border border-[#DCEAD5] shadow-sm">
-              <MiniFlowerSVG color="#F2C0C3" center="#F5D787" size={38} />
-            </div>
-            <p className="text-sm font-medium text-[#5A7557]">Add Your Photo</p>
-            <p className="mt-1 text-xs text-[#7D9179]">{photo.tag}</p>
-          </div>
-        )}
+    <section className="relative bg-[#FBFBF8]/90 px-5 py-16 text-center">
+      <div className="mx-auto max-w-md sm:max-w-lg">
+        <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#7C98A8]">
+          Find the Celebrations
+        </p>
+        <h2 className="mt-1 font-hand text-4xl font-bold text-[#3C88AE]">
+          Wedding Venues
+        </h2>
+
+        {/* Hand-drawn Y-shaped lake map illustration */}
+        <div className="relative mx-auto mt-7 aspect-[4/4.2] w-full max-w-[360px] overflow-hidden rounded-[28px] border border-[#DCE8EF] bg-[#F5F4EE] shadow-[0_16px_38px_rgba(48,96,128,0.1)]">
+          <svg viewBox="0 0 360 380" className="h-full w-full" fill="none" aria-hidden="true">
+            {/* Soft watercolor land patches */}
+            <path d="M0 0 H360 V380 H0 Z" fill="#F6F5EF" />
+            <ellipse cx="64" cy="95" rx="75" ry="60" fill="#EAECE1" />
+            <ellipse cx="305" cy="285" rx="88" ry="70" fill="#E9ECE0" />
+            {/* Iconic coastal Y-shaped Lake Water */}
+            <path
+              d="M170 20 C205 60 220 120 198 188 C184 228 158 295 142 365 L92 365 C106 300 132 238 148 190 C130 140 100 92 75 40 L118 22 C136 62 156 104 168 144 C174 102 162 60 142 20 Z"
+              fill="#7FC1E6"
+            />
+            <path
+              d="M198 188 C236 232 268 288 292 356 L246 365 C224 306 196 258 172 220 Z"
+              fill="#7FC1E6"
+            />
+            {/* Delicate water shimmer */}
+            <path d="M162 175 Q176 170 190 175 M138 258 Q154 252 168 258 M218 265 Q234 260 248 265" stroke="#DFF3FD" strokeWidth="2.5" strokeLinecap="round" />
+            {/* Golden-brown dashed scenic road linking venues */}
+            <path d="M244 106 Q205 145 186 168 Q150 218 122 266" stroke="#C8A565" strokeWidth="2" strokeDasharray="5 5" />
+            {/* Tiny olive dots for trees */}
+            {[
+              [60, 140], [82, 210], [268, 178], [295, 140], [225, 315], [75, 315], [278, 72],
+            ].map(([tx, ty], i) => (
+              <circle key={i} cx={tx} cy={ty} r={6 + (i % 3) * 2} fill="#9DB68F" fillOpacity="0.6" />
+            ))}
+          </svg>
+
+          {/* Interactive Red Map Pins */}
+          {WEDDING_CONFIG.venues.map((v) => {
+            const isSel = v.id === selectedId;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setSelectedId(v.id)}
+                style={{ left: `${v.x}%`, top: `${v.y}%` }}
+                aria-label={`Select ${v.label}`}
+                className="group absolute -translate-x-1/2 -translate-y-full cursor-pointer focus:outline-none"
+              >
+                {isSel && (
+                  <span className="absolute left-1/2 top-3 -z-10 h-9 w-9 -translate-x-1/2 rounded-full bg-[#D64B46]/25 animate-ping" />
+                )}
+                <div
+                  className={`flex flex-col items-center transition-transform duration-300 ${
+                    isSel ? 'scale-125' : 'scale-100 hover:scale-110'
+                  }`}
+                >
+                  <span className="mb-0.5 whitespace-nowrap rounded-full border border-[#D4E2EA] bg-[#FFFFFF]/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#2E5D79] shadow-sm">
+                    {v.label.split(' ')[0]}
+                  </span>
+                  <Icon
+                    name="pin"
+                    className={`h-7 w-7 drop-shadow ${isSel ? 'text-[#D64B46]' : 'text-[#4B8FB8]'}`}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Venue Info Card + Google Maps Pill Button */}
+        <div className="mt-6">
+          <p className="font-hand text-2xl font-bold text-[#2F5E79]">
+            {activeVenue.label}
+          </p>
+          <p className="text-xs font-semibold tracking-wide text-[#7E94A0] mt-0.5">
+            {activeVenue.sub} · {activeVenue.address}
+          </p>
+
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              `${activeVenue.label}, ${activeVenue.address}`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#D4E2EA] bg-[#FFFFFF] px-6 py-2.5 text-sm font-semibold text-[#2E5D79] shadow-sm transition hover:-translate-y-0.5 hover:border-[#99C3DC] hover:shadow-md"
+          >
+            <Icon name="pin" className="h-4 w-4 text-[#D64B46]" />
+            Open in Maps
+          </a>
+        </div>
       </div>
-      <p className="mt-2.5 px-1.5 text-center text-sm font-medium text-[#465F45]">
-        {photo.caption}
-      </p>
-    </button>
+    </section>
   );
 }
 
-/* =========================================================
-   MAIN APPLICATION COMPONENT
-   ========================================================= */
+/* =====================================================================
+   FOOTER GRAND YELLOW HERITAGE VILLA (Matches video end card)
+   ===================================================================== */
+function GrandVillaFooter({ onReplay, onBurst }) {
+  return (
+    <footer className="relative overflow-hidden bg-[#274627] pt-14 text-center text-[#FFFDF8]">
+      {/* Dark emerald canopy behind title */}
+      <div className="relative z-10 px-5 pb-6">
+        <h2 className="font-serif-display text-2xl sm:text-3xl tracking-[0.22em] font-semibold uppercase text-[#FFFDF7] drop-shadow">
+          {WEDDING_CONFIG.groom} &amp; {WEDDING_CONFIG.bride}
+        </h2>
+        <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.24em] uppercase text-[#E1ECD8]">
+          Made with love
+          <Icon name="heart" className="h-3.5 w-3.5 text-[#E5584F]" />
+        </p>
+
+        <div className="mt-4 flex items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={onBurst}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#96B992]/60 bg-[#FFFFFF]/10 px-4 py-1.5 text-xs font-semibold text-[#F4F8EF] backdrop-blur transition hover:bg-[#FFFFFF]/20 cursor-pointer"
+          >
+            <Icon name="sparkle" className="h-3.5 w-3.5 text-[#F6D377]" />
+            Shower Petals
+          </button>
+          <button
+            type="button"
+            onClick={onReplay}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#96B992]/60 bg-[#FFFFFF]/10 px-4 py-1.5 text-xs font-semibold text-[#F4F8EF] backdrop-blur transition hover:bg-[#FFFFFF]/20 cursor-pointer"
+          >
+            <Icon name="rotate" className="h-3.5 w-3.5" />
+            Replay Intro
+          </button>
+        </div>
+      </div>
+
+      {/* Sunlit Yellow Palace Villa framed by lush green gardens */}
+      <svg
+        viewBox="0 0 900 320"
+        preserveAspectRatio="xMidYMax slice"
+        className="w-full h-56 sm:h-68 block"
+        aria-hidden="true"
+      >
+        {/* Layered emerald garden hills */}
+        <path d="M0 95 Q190 40 450 85 T900 70 L900 320 L0 320 Z" fill="#325930" />
+        <path d="M0 150 Q220 90 450 130 T900 115 L900 320 L0 320 Z" fill="#3F6B36" />
+        {/* Tall cypress flanking trees */}
+        {[95, 138, 180, 725, 765, 810].map((cx, i) => (
+          <ellipse key={cx} cx={cx} cy={140 + (i % 2) * 14} rx="18" ry="86" fill="#213D1F" />
+        ))}
+        {/* Sunlit Yellow Palace Facade */}
+        <g transform="translate(260, 48)">
+          {/* Terracotta Hipped Roof */}
+          <polygon points="-14,48 48,14 332,14 394,48" fill="#B86238" />
+          {/* Main Building */}
+          <rect x="0" y="48" width="380" height="202" fill="#F5CB54" stroke="#B68A2D" strokeWidth="2" />
+          {/* Subtle Architectural pilasters */}
+          {[76, 152, 228, 304].map((px) => (
+            <rect key={px} x={px} y="48" width="8" height="202" fill="#E8B93F" />
+          ))}
+          {/* Upper Floor Shuttered Windows */}
+          {[28, 104, 180, 256, 332].map((wx) => (
+            <g key={`u-${wx}`}>
+              <rect x={wx} y="76" width="24" height="44" rx="2" fill="#5A6F50" />
+              <rect x={wx + 4} y="80" width="16" height="36" fill="#FFF1BF" fillOpacity="0.4" />
+            </g>
+          ))}
+          {/* Ground Floor Arched Doorways */}
+          {[28, 104, 180, 256, 332].map((wx) => (
+            <path key={`g-${wx}`} d={`M${wx} 214 L${wx} 166 A12 12 0 0 1 ${wx + 24} 166 L${wx + 24} 214 Z`} fill="#495A42" />
+          ))}
+          {/* Warm stone terrace */}
+          <rect x="-24" y="214" width="428" height="20" fill="#EAD7B0" />
+        </g>
+        {/* Foreground lush shrubs */}
+        <path d="M0 245 Q120 190 250 240 Q450 220 650 245 Q780 195 900 235 L900 320 L0 320 Z" fill="#4A7A3A" />
+        <path d="M0 278 Q180 240 420 282 T900 264 L900 320 L0 320 Z" fill="#32572B" />
+      </svg>
+    </footer>
+  );
+}
+
+/* =====================================================================
+   MAIN APP COMPONENT
+   ===================================================================== */
 export default function App() {
-  const [isOpening, setIsOpening] = useState(false);
-  const [isOpened, setIsOpened] = useState(false);
-  const [burstId, setBurstId] = useState(0);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
-  const [activePhoto, setActivePhoto] = useState(null);
+  const [introDone, setIntroDone] = useState(false);
+  const [introFading, setIntroFading] = useState(false);
+  const [scrollY, setScrollY] = useState(0);
+  const [soundOn, setSoundOn] = useState(true);
+  const [burstKey, setBurstKey] = useState(0);
   const [toast, setToast] = useState('');
 
-  /* RSVP state persisted cleanly in localStorage */
-  const [rsvpName, setRsvpName] = useState('');
-  const [rsvpStatus, setRsvpStatus] = useState('attending');
-  const [rsvpGuests, setRsvpGuests] = useState('2');
-  const [rsvpMessage, setRsvpMessage] = useState('');
+  /* Playing Card 3D Flip States */
+  const [brideFlipped, setBrideFlipped] = useState(false);
+  const [groomFlipped, setGroomFlipped] = useState(false);
+
+  /* Countdown Timer */
+  const [countdown, setCountdown] = useState({ d: 0, h: 0, m: 0, s: 0 });
+
+  /* RSVP State */
+  const [attending, setAttending] = useState('yes');
+  const [guestName, setGuestName] = useState('');
+  const [guestContact, setGuestContact] = useState('');
+  const [guestCount, setGuestCount] = useState('2');
+  const [selectedEvents, setSelectedEvents] = useState(() => ALL_EVENTS.map((e) => e.id));
+  const [guestNote, setGuestNote] = useState('');
   const [wishes, setWishes] = useState(() => {
     try {
-      const saved = localStorage.getItem('shubham_yogita_wishes_v1');
+      const saved = localStorage.getItem('sy_video_rsvp_v1');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
   });
 
-  const config = useMemo(() => DEFAULT_WEDDING_CONFIG, []);
+  const config = useMemo(() => WEDDING_CONFIG, []);
 
-  /* Dynamically load Edu SA Hand font into <head> for guaranteed Vite rendering */
+  /* Inject Edu SA Hand + Cormorant Garamond cleanly (no Vite CSS warning) */
   useEffect(() => {
-    const id = 'edu-sa-hand-google-font';
+    const id = 'sy-wedding-fonts';
     if (!document.getElementById(id)) {
-      const preconnect1 = document.createElement('link');
-      preconnect1.rel = 'preconnect';
-      preconnect1.href = 'https://fonts.googleapis.com';
-      document.head.appendChild(preconnect1);
-
-      const preconnect2 = document.createElement('link');
-      preconnect2.rel = 'preconnect';
-      preconnect2.href = 'https://fonts.gstatic.com';
-      preconnect2.crossOrigin = 'anonymous';
-      document.head.appendChild(preconnect2);
-
       const link = document.createElement('link');
       link.id = id;
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Edu+SA+Hand:wght@400..700&display=swap';
+      link.href =
+        'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Edu+SA+Hand:wght@400..700&display=swap';
       document.head.appendChild(link);
     }
     document.title = `${config.groom} & ${config.bride} — Wedding Invitation`;
   }, [config.groom, config.bride]);
 
-  /* Lock scroll while ribbon curtain is closed */
+  /* Auto-dismiss boat loader smoothly after ~1.6s (user can also tap immediately) */
   useEffect(() => {
-    if (!isOpened) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (introDone) return;
+    document.body.style.overflow = 'hidden';
+    const t1 = setTimeout(() => setIntroFading(true), 1500);
+    const t2 = setTimeout(() => {
+      setIntroDone(true);
       document.body.style.overflow = '';
-    }
+    }, 2150);
     return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
       document.body.style.overflow = '';
     };
-  }, [isOpened]);
+  }, [introDone]);
 
-  /* Live countdown tick */
+  /* Lightweight throttled scroll tracking for hero parallax */
   useEffect(() => {
-    const targetMs = new Date(config.weddingDateISO).getTime();
+    let ticking = false;
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(() => {
+          setScrollY(window.scrollY || 0);
+          ticking = false;
+        });
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  /* Countdown tick */
+  useEffect(() => {
+    const target = new Date(config.weddingISO).getTime();
     const update = () => {
-      const diff = Math.max(0, targetMs - Date.now());
+      const diff = Math.max(0, target - Date.now());
       setCountdown({
-        days: Math.floor(diff / 86400000),
-        hours: Math.floor((diff % 86400000) / 3600000),
-        mins: Math.floor((diff % 3600000) / 60000),
-        secs: Math.floor((diff % 60000) / 1000),
+        d: Math.floor(diff / 86400000),
+        h: Math.floor((diff % 86400000) / 3600000),
+        m: Math.floor((diff % 3600000) / 60000),
+        s: Math.floor((diff % 60000) / 1000),
       });
     };
     update();
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [config.weddingDateISO]);
+  }, [config.weddingISO]);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3200);
+    setTimeout(() => setToast(''), 2800);
   }, []);
 
-  const triggerShower = useCallback(() => {
-    setBurstId((prev) => prev + 1);
-    if (soundEnabled) playSoftChime();
-  }, [soundEnabled]);
+  const triggerCelebration = useCallback(() => {
+    setBurstKey((k) => k + 1);
+    if (soundOn) playChime();
+  }, [soundOn]);
 
-  const handleOpenRibbon = () => {
-    if (isOpening || isOpened) return;
-    setIsOpening(true);
-    setBurstId((prev) => prev + 1);
-    if (soundEnabled) playSoftChime();
+  const handleSkipIntro = () => {
+    setIntroFading(true);
+    if (soundOn) playChime();
     setTimeout(() => {
-      setIsOpened(true);
-      setIsOpening(false);
-    }, 1150);
+      setIntroDone(true);
+      setBurstKey((k) => k + 1);
+    }, 450);
   };
 
-  const handleReplayRibbon = () => {
+  const handleReplay = () => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    setIsOpened(false);
-    setIsOpening(false);
+    setIntroFading(false);
+    setIntroDone(false);
+  };
+
+  const toggleEventCheck = (id) => {
+    setSelectedEvents((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   const handleRSVPSubmit = (e) => {
     e.preventDefault();
-    const cleanName = rsvpName.trim();
+    const cleanName = guestName.trim();
     if (!cleanName) {
-      showToast('Please enter your name first.');
+      showToast('Please apna naam enter karein.');
       return;
     }
-    const newEntry = {
+    const entry = {
       id: Date.now(),
       name: cleanName,
-      status: rsvpStatus,
-      guests: rsvpStatus === 'attending' ? rsvpGuests : '0',
-      message: rsvpMessage.trim() || 'Wishing Shubham & Yogita a lifetime of joy and blossoms!',
+      attending,
+      guests: attending === 'yes' ? guestCount : '0',
+      eventsCount: attending === 'yes' ? selectedEvents.length : 0,
+      note: guestNote.trim() || `Wishing ${config.groom} & ${config.bride} endless happiness!`,
     };
-    const next = [newEntry, ...wishes].slice(0, 12);
-    setWishes(next);
+    const updated = [entry, ...wishes].slice(0, 10);
+    setWishes(updated);
     try {
-      localStorage.setItem('shubham_yogita_wishes_v1', JSON.stringify(next));
+      localStorage.setItem('sy_video_rsvp_v1', JSON.stringify(updated));
     } catch {
-      /* ignore quota errors */
+      /* ignore quota */
     }
-    setRsvpName('');
-    setRsvpMessage('');
-    triggerShower();
-    showToast('Thank you! Your blessings have been saved.');
+    setGuestName('');
+    setGuestContact('');
+    setGuestNote('');
+    triggerCelebration();
+    showToast('Shukriya! Aapka RSVP save ho gaya.');
   };
 
   return (
-    <div className="wedding-root relative min-h-[100dvh] overflow-x-clip bg-gradient-to-b from-[#FAF8F1] via-[#F2F7EE] to-[#FAF7EE] text-[#3F563D]">
-      {/* Global CSS ensuring Edu SA Hand everywhere + silky smooth animations */}
+    <div className="wedding-app relative min-h-[100dvh] overflow-x-clip bg-[#FBFBF8] text-[#2E4D60]">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Edu+SA+Hand:wght@400..700&display=swap');
-
         html {
           scroll-behavior: smooth;
-          background-color: #FAF8F1;
+          background-color: #FBFBF8;
         }
-        html, body, .wedding-root, .wedding-root * {
+        .font-hand {
           font-family: 'Edu SA Hand', cursive !important;
         }
-
-        @keyframes gentleSway {
-          0%, 100% { transform: rotate(-1.6deg) translateY(0px); }
-          50% { transform: rotate(1.6deg) translateY(2px); }
+        .font-serif-display {
+          font-family: 'Cormorant Garamond', Georgia, serif !important;
         }
-        @keyframes softPulse {
-          0%, 100% { transform: scale(1); box-shadow: 0 10px 30px rgba(122, 154, 114, 0.25); }
-          50% { transform: scale(1.06); box-shadow: 0 14px 36px rgba(199, 155, 114, 0.38); }
+        .wedding-app {
+          font-family: 'Edu SA Hand', cursive;
         }
-        @keyframes floatSlow {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-8px) rotate(5deg); }
+        @keyframes boatBob {
+          0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+          50% { transform: translateY(-6px) rotate(1.5deg); }
         }
-        @keyframes floatBounce {
-          0%, 100% { transform: translateY(0px); opacity: 0.72; }
-          50% { transform: translateY(6px); opacity: 1; }
+        @keyframes shimmerWave {
+          0%, 100% { opacity: 0.45; transform: translateX(0px); }
+          50% { opacity: 0.85; transform: translateX(8px); }
         }
-        .animate-toran {
-          animation: gentleSway 6.5s ease-in-out infinite;
-          transform-origin: top center;
+        @keyframes loaderBar {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
         }
-        .animate-seal-pulse {
-          animation: softPulse 2.8s ease-in-out infinite;
+        .boat-bob {
+          animation: boatBob 3.4s ease-in-out infinite;
         }
-        .animate-float-flower {
-          animation: floatSlow 5.5s ease-in-out infinite;
+        .water-shimmer {
+          animation: shimmerWave 4.2s ease-in-out infinite;
         }
-        .animate-scroll-cue {
-          animation: floatBounce 2.1s ease-in-out infinite;
-        }
-        .glass-cream-card {
-          background: rgba(255, 253, 247, 0.86);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-        }
-        .curtain-ease {
-          transition: transform 1.08s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.85s ease;
+        .loader-fill {
+          transform-origin: left center;
+          animation: loaderBar 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
       `}</style>
 
-      {/* Live Lightweight 3D WebGL Background */}
-      <WeddingThreeScene />
+      {/* Optimized 3D Ambient Background */}
+      <AmbientThreeCanvas />
 
-      {/* Flower Fountain Overlay Canvas ("Phoolon Ka Fawwara") */}
-      <FlowerFountainCanvas burstId={burstId} />
+      {/* Celebratory Petal Burst Canvas */}
+      <CelebrationCanvas burstKey={burstKey} />
 
-      {/* Tiny Discreet Corner Sound Button (No header bar, no nav tabs!) */}
-      {isOpened && (
+      {/* Discreet Corner Sound Button */}
+      {introDone && (
         <button
           type="button"
-          onClick={() => setSoundEnabled((s) => !s)}
-          aria-label={soundEnabled ? 'Mute chimes' : 'Enable chimes'}
-          className="fixed bottom-4 right-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-[#D4E2CD] bg-[#FFFDF7]/90 text-[#4F6D4D] shadow-md backdrop-blur transition hover:scale-105"
+          onClick={() => setSoundOn((s) => !s)}
+          aria-label={soundOn ? 'Mute chimes' : 'Enable chimes'}
+          className="fixed bottom-4 right-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#D4E2EA] bg-[#FFFFFF]/90 text-[#3C7EA4] shadow-md backdrop-blur transition hover:scale-105 cursor-pointer"
         >
-          <Icon name={soundEnabled ? 'sound-on' : 'sound-off'} className="h-5 w-5" />
+          <Icon name={soundOn ? 'sound-on' : 'sound-off'} className="h-4 w-4" />
         </button>
       )}
 
-      {/* Subtle Toast Notification */}
+      {/* Toast Message */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#C9DEC0] bg-[#FFFDF8]/95 px-5 py-2.5 text-sm font-medium text-[#3F5B3D] shadow-lg backdrop-blur">
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[#C6DCE8] bg-[#FFFFFF]/95 px-5 py-2 text-sm font-semibold text-[#2E5D79] shadow-lg backdrop-blur">
           {toast}
         </div>
       )}
 
       {/* =========================================================
-          SILK RIBBON OPENING OVERLAY (Full-Screen Cream & Sage)
+          LOADER INTRO (Matches video 00:00 – 00:04 Bobbing Boat)
           ========================================================= */}
-      {!isOpened && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden">
-          {/* Left Velvet-Paper Pastel Curtain */}
-          <div
-            className={`curtain-ease absolute inset-y-0 left-0 w-1/2 border-r border-[#DCE8D5]/70 bg-gradient-to-br from-[#FBF9F2] via-[#F2F7EE] to-[#E6F0E1] shadow-2xl ${
-              isOpening ? '-translate-x-full' : 'translate-x-0'
-            }`}
-          >
-            <CornerBotanical position="top-left" size="lg" />
-            <CornerBotanical position="bottom-left" size="lg" />
+      {!introDone && (
+        <div
+          onClick={handleSkipIntro}
+          className={`fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-[#FBFBF8] transition-opacity duration-500 ${
+            introFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <div className="boat-bob">
+            <RivaBoatSVG size={112} />
           </div>
-
-          {/* Right Velvet-Paper Pastel Curtain */}
-          <div
-            className={`curtain-ease absolute inset-y-0 right-0 w-1/2 border-l border-[#DCE8D5]/70 bg-gradient-to-bl from-[#FBF9F2] via-[#F2F7EE] to-[#E6F0E1] shadow-2xl ${
-              isOpening ? 'translate-x-full' : 'translate-x-0'
-            }`}
-          >
-            <CornerBotanical position="top-right" size="lg" />
-            <CornerBotanical position="bottom-right" size="lg" />
+          <p className="mt-4 font-hand text-xl font-semibold text-[#3C88AE]">
+            {config.groom} &amp; {config.bride}
+          </p>
+          <p className="mt-1 text-xs tracking-[0.2em] uppercase text-[#7C97A7]">
+            Setting sail to forever
+          </p>
+          <div className="mt-5 h-1 w-36 overflow-hidden rounded-full bg-[#E5EFF5]">
+            <div className="loader-fill h-full w-full rounded-full bg-gradient-to-r from-[#56A0C9] via-[#E8BA55] to-[#D95B55]" />
           </div>
-
-          {/* Hanging Floral Toran on Cover */}
-          <div
-            className={`curtain-ease pointer-events-none absolute top-0 left-0 right-0 z-20 ${
-              isOpening ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
-            }`}
-          >
-            <FloralToran className="animate-toran" />
-          </div>
-
-          {/* Crossed Silk Satin Ribbons */}
-          <div
-            className={`curtain-ease pointer-events-none absolute inset-x-0 top-1/2 z-10 h-11 sm:h-14 -translate-y-1/2 bg-gradient-to-b from-[#EBD7A7] via-[#F7EBC7] to-[#D9BC7E] shadow-md ${
-              isOpening ? 'scale-y-0 opacity-0' : 'scale-y-100 opacity-95'
-            }`}
-          />
-          <div
-            className={`curtain-ease pointer-events-none absolute inset-y-0 left-1/2 z-10 w-11 sm:w-14 -translate-x-1/2 bg-gradient-to-r from-[#D9BC7E] via-[#F7EBC7] to-[#EBD7A7] shadow-md ${
-              isOpening ? 'scale-x-0 opacity-0' : 'scale-x-100 opacity-95'
-            }`}
-          />
-
-          {/* Center Invitation Label + Wax Seal Bow Trigger */}
-          <div
-            className={`curtain-ease relative z-30 flex flex-col items-center px-6 text-center ${
-              isOpening ? 'scale-110 opacity-0' : 'scale-100 opacity-100'
-            }`}
-          >
-            <p className="mb-2 rounded-full border border-[#D8E5D1] bg-[#FFFDF8]/90 px-4 py-1 text-sm text-[#5B7A58] shadow-sm">
-              {config.blessingLine}
-            </p>
-            <h1 className="mb-6 text-4xl font-bold tracking-wide text-[#395338] drop-shadow-sm sm:text-5xl">
-              {config.groom} <span className="text-[#C89D54]">&amp;</span> {config.bride}
-            </h1>
-
-            <button
-              type="button"
-              onClick={handleOpenRibbon}
-              aria-label="Open wedding invitation ribbon"
-              className="group relative flex flex-col items-center focus:outline-none cursor-pointer"
-            >
-              {/* Sculpted Silk Bow SVG */}
-              <svg
-                width="160"
-                height="96"
-                viewBox="0 0 180 108"
-                className="pointer-events-none -mb-6 drop-shadow-md transition-transform duration-500 group-hover:scale-105"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path d="M90 54 C54 12 10 22 18 52 C24 72 58 68 90 54 Z" fill="#F2DFAC" stroke="#D3B26F" strokeWidth="2.5" />
-                <path d="M90 54 C126 12 170 22 162 52 C156 72 122 68 90 54 Z" fill="#F2DFAC" stroke="#D3B26F" strokeWidth="2.5" />
-                <path d="M84 58 L54 102 L72 95 L90 66 Z" fill="#E3C88B" stroke="#CAA863" strokeWidth="2" />
-                <path d="M96 58 L126 102 L108 95 L90 66 Z" fill="#E3C88B" stroke="#CAA863" strokeWidth="2" />
-                <circle cx="90" cy="54" r="16" fill="#C29C58" />
-              </svg>
-
-              {/* Interactive Wax Seal Crest */}
-              <div className="animate-seal-pulse flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full border-4 border-[#F9ECC7] bg-gradient-to-br from-[#89AA83] via-[#6D9068] to-[#52734E] text-[#FFFDF7] transition-transform duration-300 group-active:scale-95">
-                <div className="flex flex-col items-center">
-                  <span className="text-2xl sm:text-3xl font-bold leading-none tracking-wide">
-                    {config.monogram}
-                  </span>
-                  <span className="mt-1 text-[11px] opacity-90">Tap to Open</span>
-                </div>
-              </div>
-            </button>
-
-            <p className="mt-6 text-sm sm:text-base font-medium text-[#5A7557]">
-              Tap the ribbon to open &amp; shower flowers
-            </p>
-          </div>
+          <span className="mt-5 text-[11px] text-[#8EA5B3]">Tap anywhere to open</span>
         </div>
       )}
 
       {/* =========================================================
-          SEAMLESS VERTICAL SCROLL EXPERIENCE (No Header / No Tabs)
+          SEAMLESS VERTICAL EXPERIENCE (No Header / No Tab Clutter)
           ========================================================= */}
       <main className="relative z-10 w-full">
-        {/* ---------- SECTION 1: HERO ---------- */}
-        <section className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-5 pt-24 pb-14 text-center">
-          <div className="pointer-events-none absolute top-0 left-0 right-0">
-            <FloralToran className="animate-toran" />
-          </div>
-          <CornerBotanical position="bottom-left" size="lg" />
-          <CornerBotanical position="bottom-right" size="lg" />
-
-          {/* Floating Pastel Blossoms around Hero */}
-          <div className="animate-float-flower pointer-events-none absolute top-36 left-[8%] hidden sm:block">
-            <MiniFlowerSVG color="#F4C1C4" center="#F6D884" size={38} />
-          </div>
-          <div className="animate-float-flower pointer-events-none absolute top-44 right-[9%] hidden sm:block" style={{ animationDelay: '1.3s' }}>
-            <MiniFlowerSVG color="#F7DA8C" center="#DF9F42" size={34} />
-          </div>
-          <div className="animate-float-flower pointer-events-none absolute bottom-32 left-[12%]" style={{ animationDelay: '2.1s' }}>
-            <MiniFlowerSVG color="#FFFDF6" center="#E4C165" size={28} />
-          </div>
-          <div className="animate-float-flower pointer-events-none absolute bottom-28 right-[11%]" style={{ animationDelay: '0.8s' }}>
-            <MiniFlowerSVG color="#DFCCEF" center="#F4D584" size={30} />
-          </div>
-
-          <div className="relative z-10 mx-auto max-w-2xl">
-            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#D4E3CC] bg-[#FFFDF8]/85 px-5 py-1.5 text-sm sm:text-base font-medium text-[#52704F] shadow-sm">
-              <MiniFlowerSVG color="#F2B8B5" center="#F5D783" size={18} />
-              <span>{config.blessingLine}</span>
-              <MiniFlowerSVG color="#F2B8B5" center="#F5D783" size={18} />
+        {/* ---------- 1. HERO SECTION (Monogram + Villa Scene) ---------- */}
+        <section className="relative flex min-h-[100dvh] flex-col justify-between bg-[#FBFBF8]/80 pt-10 sm:pt-14">
+          <div className="relative z-10 px-5 text-center">
+            <p className="text-[11px] font-semibold tracking-[0.24em] uppercase text-[#7E98A7]">
+              With the blessings of our families
             </p>
 
-            <p className="mt-4 text-base sm:text-lg font-medium text-[#647F61]">
-              Together with our families, we joyfully invite you to celebrate
-            </p>
+            <div className="mt-3">
+              <HeroMonogramSVG left={config.monogramLeft} right={config.monogramRight} />
+            </div>
 
-            <h1 className="mt-5 text-[clamp(3.2rem,11vw,5.6rem)] font-bold leading-[1.12] text-[#355034] drop-shadow-sm">
-              {config.groom}
+            <h1 className="font-serif-display text-2xl sm:text-4xl font-semibold tracking-[0.2em] uppercase text-[#2E5D79]">
+              {config.groom} &amp; {config.bride}
             </h1>
 
-            <div className="my-2 flex items-center justify-center gap-3">
-              <span className="h-[1px] w-14 bg-gradient-to-r from-transparent to-[#C9A86A]" />
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#DFCE9E] bg-[#FFFDF6]/90 text-2xl font-bold text-[#C2984B] shadow-sm">
-                &amp;
-              </span>
-              <span className="h-[1px] w-14 bg-gradient-to-l from-transparent to-[#C9A86A]" />
-            </div>
-
-            <h2 className="text-[clamp(3.2rem,11vw,5.6rem)] font-bold leading-[1.12] text-[#355034] drop-shadow-sm">
-              {config.bride}
-            </h2>
-
-            <p className="mt-4 text-base sm:text-xl font-medium text-[#5C7A58]">
-              {config.tagline}
+            <p className="mt-1.5 text-sm sm:text-base font-medium text-[#6C899A]">
+              {config.displayDate} · {config.city}
             </p>
 
-            <div className="mx-auto mt-7 inline-flex flex-col sm:flex-row items-center gap-2.5 sm:gap-5 rounded-3xl border border-[#D4E3CC] glass-cream-card px-6 py-4 text-[#435E41] shadow-sm">
-              <span className="inline-flex items-center gap-2 text-base sm:text-lg font-semibold">
-                <Icon name="calendar" className="h-5 w-5 text-[#6E936A]" />
-                {config.displayDate}
-              </span>
-              <span className="hidden sm:block h-4 w-[1px] bg-[#C9DAC2]" />
-              <span className="inline-flex items-center gap-2 text-base sm:text-lg font-medium">
-                <Icon name="pin" className="h-5 w-5 text-[#C2984B]" />
-                {config.city}
-              </span>
+            {/* Compact Live Countdown */}
+            <div className="mx-auto mt-5 inline-flex items-center gap-3.5 sm:gap-5 rounded-full border border-[#DCE8EF] bg-[#FFFFFF]/85 px-5 py-2 shadow-sm backdrop-blur-sm">
+              {[
+                { k: 'D', v: countdown.d },
+                { k: 'H', v: countdown.h },
+                { k: 'M', v: countdown.m },
+                { k: 'S', v: countdown.s },
+              ].map((it) => (
+                <div key={it.k} className="flex items-baseline gap-0.5">
+                  <span className="font-serif-display text-lg sm:text-xl font-bold text-[#2F6280]">
+                    {String(it.v).padStart(2, '0')}
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#849EAC]">{it.k}</span>
+                </div>
+              ))}
             </div>
+          </div>
 
-            <div className="mt-10 flex flex-col items-center gap-2">
-              <button
-                type="button"
-                onClick={triggerShower}
-                className="inline-flex items-center gap-2 rounded-full border border-[#D9C48C] bg-gradient-to-r from-[#FFFDF7] to-[#F7F1DC] px-5 py-2 text-sm font-semibold text-[#6F5D2B] shadow-sm transition hover:scale-105 cursor-pointer"
-              >
-                <Icon name="sparkle" className="h-4 w-4 text-[#C69942]" />
-                Shower More Flowers
-              </button>
+          {/* Full-bleed parallax lakeside villa illustration */}
+          <div className="mt-6">
+            <HeroVillaScene scrollY={scrollY} />
+          </div>
+        </section>
 
-              <div className="animate-scroll-cue mt-4 flex flex-col items-center text-xs font-medium text-[#6C8868]">
-                <span>Scroll gently to explore</span>
-                <Icon name="down" className="h-5 w-5" />
+        {/* ---------- 2. 3D FLIPPABLE PLAYING CARDS SECTION ---------- */}
+        <section className="relative bg-[#FBFBF8]/88 px-5 py-20 text-center">
+          <div className="mx-auto max-w-2xl">
+            <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#7D99A8]">
+              Meet the Couple
+            </p>
+            <p className="mt-1 font-hand text-xl text-[#4E83A3]">
+              Tap each card to flip in 3D
+            </p>
+
+            <div className="mt-10 flex flex-col items-center justify-center gap-8 sm:flex-row sm:gap-12">
+              <PlayingCard3D
+                role="THE BRIDE"
+                rank="Q"
+                name={config.bride}
+                monogram={config.monogramRight}
+                photoSrc={config.bridePhoto}
+                note={config.brideNote}
+                accent="#3C88AE"
+                flipped={brideFlipped}
+                onToggle={() => {
+                  setBrideFlipped((f) => !f);
+                  triggerCelebration();
+                }}
+              />
+
+              {/* Centered Heart Seal Crest (matches video between cards) */}
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#DFCCA0] bg-[#FFFDF7] text-[#C89B54] shadow-sm">
+                <Icon name="heart" className="h-5 w-5 text-[#D64B46]" />
               </div>
+
+              <PlayingCard3D
+                role="THE GROOM"
+                rank="K"
+                name={config.groom}
+                monogram={config.monogramLeft}
+                photoSrc={config.groomPhoto}
+                note={config.groomNote}
+                accent="#2F5E79"
+                flipped={groomFlipped}
+                onToggle={() => {
+                  setGroomFlipped((f) => !f);
+                  triggerCelebration();
+                }}
+              />
             </div>
           </div>
         </section>
 
-        <FloralDivider />
+        {/* ---------- 3. STRIPED ORDER OF THE DAY + ROPE FRAME ---------- */}
+        <OrderOfTheDaySection
+          onDownloadICS={(ev) => {
+            downloadEventICS(ev, config.groom, config.bride);
+            showToast(`${ev.title} calendar mein save ho gaya!`);
+          }}
+        />
 
-        {/* ---------- SECTION 2: LOVE NOTE & LIVE COUNTDOWN ---------- */}
-        <section className="relative mx-auto max-w-3xl px-5 py-6">
-          <Reveal>
-            <div className="relative overflow-hidden rounded-[2rem] border border-[#D6E5CE] glass-cream-card px-6 py-10 sm:px-12 sm:py-12 text-center shadow-sm">
-              <CornerBotanical position="top-left" size="sm" />
-              <CornerBotanical position="top-right" size="sm" />
-              <CornerBotanical position="bottom-left" size="sm" />
-              <CornerBotanical position="bottom-right" size="sm" />
+        {/* ---------- 4. INTERACTIVE WATERCOLOR MAP ---------- */}
+        <VenueMapSection />
 
-              <p className="relative z-10 mx-auto max-w-xl text-lg sm:text-xl leading-relaxed text-[#455F43]">
-                “{config.coupleNote}”
-              </p>
-
-              <div className="relative z-10 mt-8">
-                <p className="mb-4 text-base font-semibold text-[#5E7C5A]">
-                  Counting Down to the Celebration
+        {/* ---------- 5. RSVP SECTION (Matches video 00:34 – 00:38) ---------- */}
+        <section className="relative bg-[#FBFBF8]/92 px-5 pb-20 pt-8">
+          <div className="mx-auto max-w-md sm:max-w-lg">
+            {/* Header with round boat stamp on left */}
+            <div className="flex items-center justify-center gap-4 text-left">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[#D4E2EA] bg-[#EDF5FA] shadow-sm">
+                <RivaBoatSVG size={48} />
+              </div>
+              <div>
+                <h2 className="font-hand text-4xl font-bold leading-none text-[#3C88AE]">
+                  RSVP
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm text-[#698393]">
+                  Kindly confirm your attendance before 10 Feb 2027
                 </p>
-                <div className="grid grid-cols-4 gap-2.5 sm:gap-4 max-w-md mx-auto">
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleRSVPSubmit}
+              className="mt-7 space-y-5 rounded-[26px] border border-[#DCE8EF] bg-[#FFFFFF]/90 p-6 sm:p-8 shadow-[0_14px_34px_rgba(48,96,128,0.08)]"
+            >
+              {/* Radio yes / no */}
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-wide text-[#4D6D80]">
+                  Will you attend?
+                </p>
+                <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: 'Days', value: countdown.days },
-                    { label: 'Hours', value: countdown.hours },
-                    { label: 'Minutes', value: countdown.mins },
-                    { label: 'Seconds', value: countdown.secs },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="rounded-2xl border border-[#DCE8D4] bg-gradient-to-b from-[#FFFFFF] to-[#F1F7ED] px-2 py-3.5 sm:py-4 shadow-sm"
+                    { val: 'yes', label: "Yes, I'll be there" },
+                    { val: 'no', label: 'Sending wishes' },
+                  ].map((opt) => (
+                    <label
+                      key={opt.val}
+                      className={`flex cursor-pointer items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs sm:text-sm font-semibold transition ${
+                        attending === opt.val
+                          ? 'border-[#4D93BC] bg-[#EDF6FB] text-[#2B6689]'
+                          : 'border-[#DCE8EF] bg-[#FAFBFD] text-[#6E8695]'
+                      }`}
                     >
-                      <div className="text-2xl sm:text-4xl font-bold leading-none text-[#3C583B]">
-                        {String(item.value).padStart(2, '0')}
-                      </div>
-                      <div className="mt-1.5 text-xs sm:text-sm font-medium text-[#6C8668]">
-                        {item.label}
-                      </div>
-                    </div>
+                      <input
+                        type="radio"
+                        name="attending"
+                        value={opt.val}
+                        checked={attending === opt.val}
+                        onChange={() => setAttending(opt.val)}
+                        className="sr-only"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
                   ))}
                 </div>
               </div>
-            </div>
-          </Reveal>
-        </section>
 
-        <FloralDivider />
-
-        {/* ---------- SECTION 3: COUPLE MEMORIES GALLERY ---------- */}
-        <section className="relative mx-auto max-w-5xl px-5 py-6">
-          <Reveal className="text-center mb-8">
-            <p className="text-sm sm:text-base font-semibold text-[#6E8E6A]">
-              Blossoming Moments
-            </p>
-            <h2 className="mt-1 text-3xl sm:text-5xl font-bold text-[#385236]">
-              {config.groom} &amp; {config.bride}
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-[#667F63]">
-              A few favourite snapshots before we begin our next chapter
-            </p>
-          </Reveal>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5">
-            {config.couplePhotos.map((photo, idx) => (
-              <Reveal key={photo.id} delay={idx * 70}>
-                <PhotoFrame photo={photo} onSelect={setActivePhoto} />
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <FloralDivider />
-
-        {/* ---------- SECTION 4: ALL 6 CEREMONIES (Pure Smooth Scroll!) ---------- */}
-        <section className="relative mx-auto max-w-4xl px-5 py-6">
-          <Reveal className="text-center mb-10">
-            <p className="text-sm sm:text-base font-semibold text-[#6E8E6A]">
-              With Joy &amp; Blessings
-            </p>
-            <h2 className="mt-1 text-3xl sm:text-5xl font-bold text-[#385236]">
-              Wedding Celebrations
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-[#657E62]">
-              Every gathering painted in warmth, flowers, and togetherness
-            </p>
-          </Reveal>
-
-          <div className="flex flex-col gap-7 sm:gap-8">
-            {config.events.map((ev, index) => (
-              <Reveal key={ev.id} delay={index * 45}>
-                <article
-                  style={{
-                    background: ev.tintBg,
-                    borderColor: ev.border,
-                  }}
-                  className="relative overflow-hidden rounded-[2rem] border p-6 sm:p-9 shadow-sm transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <CornerBotanical position="top-right" size="sm" />
-                  <CornerBotanical position="bottom-left" size="sm" />
-
-                  <div className="relative z-10 flex flex-col items-center text-center">
-                    <CeremonyFlowerBadge type={ev.flower} />
-
-                    <h3
-                      style={{ color: ev.accent }}
-                      className="mt-3 text-4xl sm:text-5xl font-bold leading-tight"
-                    >
-                      {ev.title}
-                    </h3>
-
-                    <p className="mt-1 text-base sm:text-lg font-medium text-[#5C7359]">
-                      {ev.subtitle}
-                    </p>
-
-                    <p className="mt-3 max-w-lg text-sm sm:text-base leading-relaxed text-[#4C614A]">
-                      {ev.description}
-                    </p>
-
-                    {/* Clean Details Row */}
-                    <div className="mt-6 grid w-full max-w-xl grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="flex flex-col items-center justify-center rounded-2xl border border-white/80 bg-white/65 px-3 py-3 shadow-sm">
-                        <Icon name="calendar" className="h-4 w-4 text-[#6A8866] mb-1" />
-                        <span className="text-sm font-semibold text-[#3C533B]">{ev.date}</span>
-                        <span className="text-xs text-[#6B8069]">{ev.day}</span>
-                      </div>
-
-                      <div className="flex flex-col items-center justify-center rounded-2xl border border-white/80 bg-white/65 px-3 py-3 shadow-sm">
-                        <Icon name="clock" className="h-4 w-4 text-[#C2984B] mb-1" />
-                        <span className="text-sm font-semibold text-[#3C533B]">{ev.time}</span>
-                        <span className="text-xs text-[#6B8069]">Dress: {ev.dressCode}</span>
-                      </div>
-
-                      <div className="flex flex-col items-center justify-center rounded-2xl border border-white/80 bg-white/65 px-3 py-3 shadow-sm">
-                        <Icon name="pin" className="h-4 w-4 text-[#B97268] mb-1" />
-                        <span className="text-sm font-semibold text-[#3C533B]">{ev.venue}</span>
-                        <span className="text-xs text-[#6B8069]">{ev.address}</span>
-                      </div>
-                    </div>
-
-                    {/* Action Pills */}
-                    <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          downloadICS(ev, config.groom, config.bride);
-                          showToast(`${ev.title} saved to your calendar!`);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E3CC] bg-[#FFFDF8]/90 px-4 py-2 text-sm font-semibold text-[#476445] shadow-sm transition hover:bg-[#EAF3E5] cursor-pointer"
-                      >
-                        <Icon name="download" className="h-4 w-4" />
-                        Add to Calendar
-                      </button>
-
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                          `${ev.venue}, ${ev.address}`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#E2D2AA] bg-[#FFFBF0]/90 px-4 py-2 text-sm font-semibold text-[#7A612B] shadow-sm transition hover:bg-[#F9F0D3]"
-                      >
-                        <Icon name="pin" className="h-4 w-4" />
-                        View Map
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        <FloralDivider />
-
-        {/* ---------- SECTION 5: RSVP & BLESSINGS ---------- */}
-        <section className="relative mx-auto max-w-2xl px-5 py-6">
-          <Reveal>
-            <div className="relative overflow-hidden rounded-[2rem] border border-[#D4E3CC] glass-cream-card p-6 sm:p-10 shadow-sm">
-              <CornerBotanical position="top-left" size="sm" />
-              <CornerBotanical position="top-right" size="sm" />
-
-              <div className="relative z-10 text-center">
-                <MiniFlowerSVG color="#F2BCC0" center="#F5D57D" size={34} style={{ margin: '0 auto' }} />
-                <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-[#385236]">
-                  RSVP &amp; Warm Wishes
-                </h2>
-                <p className="mt-1.5 text-sm sm:text-base text-[#637C60]">
-                  Please confirm your presence and leave a blessing for {config.groom} &amp; {config.bride}
-                </p>
-              </div>
-
-              <form onSubmit={handleRSVPSubmit} className="relative z-10 mt-7 space-y-4">
+              {/* Inputs */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-[#476145]">
-                    Your Name
+                  <label className="mb-1 block text-xs font-semibold text-[#4D6D80]">
+                    Full Name
                   </label>
                   <input
                     type="text"
-                    value={rsvpName}
-                    onChange={(e) => setRsvpName(e.target.value)}
-                    placeholder="e.g., Rohit Sharma & Family"
-                    className="w-full rounded-2xl border border-[#D5E4CE] bg-[#FFFFFF]/90 px-4 py-3 text-base text-[#395138] placeholder-[#94A791] focus:border-[#8BAE85] focus:outline-none focus:ring-2 focus:ring-[#D7E7D0]"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    placeholder="e.g., Rohit Sharma"
+                    className="w-full rounded-xl border border-[#D4E2EA] bg-[#FAFBFD] px-3.5 py-2.5 text-sm text-[#2A4C61] placeholder-[#94AAB7] focus:border-[#4D93BC] focus:outline-none focus:ring-2 focus:ring-[#D7EAF5]"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-[#476145]">
-                      Will you join us?
-                    </label>
-                    <select
-                      value={rsvpStatus}
-                      onChange={(e) => setRsvpStatus(e.target.value)}
-                      className="w-full rounded-2xl border border-[#D5E4CE] bg-[#FFFFFF]/90 px-4 py-3 text-base text-[#395138] focus:border-[#8BAE85] focus:outline-none focus:ring-2 focus:ring-[#D7E7D0]"
-                    >
-                      <option value="attending">Joyfully Attending</option>
-                      <option value="blessings">Sending Warm Blessings</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#4D6D80]">
+                    Phone / Email
+                  </label>
+                  <input
+                    type="text"
+                    value={guestContact}
+                    onChange={(e) => setGuestContact(e.target.value)}
+                    placeholder="+91 98XXXXXX"
+                    className="w-full rounded-xl border border-[#D4E2EA] bg-[#FAFBFD] px-3.5 py-2.5 text-sm text-[#2A4C61] placeholder-[#94AAB7] focus:border-[#4D93BC] focus:outline-none focus:ring-2 focus:ring-[#D7EAF5]"
+                  />
+                </div>
+              </div>
 
+              {attending === 'yes' && (
+                <>
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-[#476145]">
+                    <label className="mb-1 block text-xs font-semibold text-[#4D6D80]">
                       Number of Guests
                     </label>
                     <select
-                      value={rsvpGuests}
-                      onChange={(e) => setRsvpGuests(e.target.value)}
-                      disabled={rsvpStatus !== 'attending'}
-                      className="w-full rounded-2xl border border-[#D5E4CE] bg-[#FFFFFF]/90 px-4 py-3 text-base text-[#395138] disabled:opacity-50 focus:border-[#8BAE85] focus:outline-none focus:ring-2 focus:ring-[#D7E7D0]"
+                      value={guestCount}
+                      onChange={(e) => setGuestCount(e.target.value)}
+                      className="w-full rounded-xl border border-[#D4E2EA] bg-[#FAFBFD] px-3.5 py-2.5 text-sm text-[#2A4C61] focus:border-[#4D93BC] focus:outline-none focus:ring-2 focus:ring-[#D7EAF5]"
                     >
                       {['1', '2', '3', '4', '5+'].map((n) => (
                         <option key={n} value={n}>
@@ -1601,128 +1768,94 @@ export default function App() {
                       ))}
                     </select>
                   </div>
-                </div>
 
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-[#476145]">
-                    Blessings / Message
-                  </label>
-                  <textarea
-                    rows="3"
-                    value={rsvpMessage}
-                    onChange={(e) => setRsvpMessage(e.target.value)}
-                    placeholder="Write a loving blessing for Shubham & Yogita..."
-                    className="w-full resize-none rounded-2xl border border-[#D5E4CE] bg-[#FFFFFF]/90 px-4 py-3 text-base text-[#395138] placeholder-[#94A791] focus:border-[#8BAE85] focus:outline-none focus:ring-2 focus:ring-[#D7E7D0]"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#7AA074] via-[#688E63] to-[#567B52] px-6 py-3.5 text-base font-bold text-[#FFFDF7] shadow-md transition hover:brightness-105 active:scale-[0.99] cursor-pointer"
-                >
-                  <Icon name="check" className="h-5 w-5" />
-                  Send Wishes &amp; Confirm RSVP
-                </button>
-              </form>
-
-              {wishes.length > 0 && (
-                <div className="relative z-10 mt-8 border-t border-[#DFEBDA] pt-6">
-                  <p className="mb-3 text-center text-sm font-semibold text-[#5A7857]">
-                    Recent Blessings
-                  </p>
-                  <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
-                    {wishes.map((w) => (
-                      <div
-                        key={w.id}
-                        className="rounded-2xl border border-[#E2ECE0] bg-[#FFFFFF]/80 px-4 py-3 text-sm text-[#435C41]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-[#375135]">{w.name}</span>
-                          <span className="rounded-full bg-[#EBF4E7] px-2.5 py-0.5 text-xs font-medium text-[#4F704D]">
-                            {w.status === 'attending' ? `Attending (${w.guests})` : 'Blessings'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[#5A7058]">{w.message}</p>
-                      </div>
-                    ))}
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#4D6D80]">
+                      Confirm celebrations you&apos;ll attend:
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {ALL_EVENTS.map((ev) => {
+                        const checked = selectedEvents.includes(ev.id);
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => toggleEventCheck(ev.id)}
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer ${
+                              checked
+                                ? 'border-[#5CA2CA] bg-[#EEF7FC] text-[#286387]'
+                                : 'border-[#E0EBF1] bg-[#FFFFFF] text-[#7A909D]'
+                            }`}
+                          >
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                checked
+                                  ? 'border-[#3C88AE] bg-[#3C88AE] text-white'
+                                  : 'border-[#C7DAE5]'
+                              }`}
+                            >
+                              {checked && <Icon name="check" className="h-3 w-3" />}
+                            </span>
+                            <span className="truncate">{ev.title}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                </>
               )}
-            </div>
-          </Reveal>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#4D6D80]">
+                  Message for {config.groom} &amp; {config.bride}
+                </label>
+                <textarea
+                  rows="3"
+                  value={guestNote}
+                  onChange={(e) => setGuestNote(e.target.value)}
+                  placeholder="Write your blessings or warm wishes..."
+                  className="w-full resize-none rounded-xl border border-[#D4E2EA] bg-[#FAFBFD] px-3.5 py-2.5 text-sm text-[#2A4C61] placeholder-[#94AAB7] focus:border-[#4D93BC] focus:outline-none focus:ring-2 focus:ring-[#D7EAF5]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="relative flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#58A3CD] to-[#3B84AD] px-6 py-3.5 text-sm font-bold tracking-[0.14em] uppercase text-[#FFFFFF] shadow-[0_10px_24px_rgba(60,136,174,0.28)] transition hover:brightness-105 active:scale-[0.99] cursor-pointer"
+              >
+                <Icon name="check" className="h-4 w-4" />
+                Send RSVP
+              </button>
+            </form>
+
+            {wishes.length > 0 && (
+              <div className="mt-8 space-y-3">
+                <p className="text-center font-hand text-2xl font-bold text-[#3C88AE]">
+                  Recent Wishes
+                </p>
+                {wishes.map((w) => (
+                  <div
+                    key={w.id}
+                    className="rounded-2xl border border-[#DCE8EF] bg-[#FFFFFF]/88 px-4 py-3 text-sm shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#2F5E79]">{w.name}</span>
+                      <span className="rounded-full bg-[#EDF5FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B80A7]">
+                        {w.attending === 'yes'
+                          ? `Attending · ${w.guests} (${w.eventsCount} events)`
+                          : 'Warm Wishes'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#647E8E]">{w.note}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
-        {/* ---------- SECTION 6: FLORAL FOOTER ---------- */}
-        <footer className="relative mt-12 overflow-hidden pt-10 pb-20 text-center">
-          <div className="pointer-events-none mx-auto mb-5 flex items-center justify-center gap-3">
-            <MiniFlowerSVG color="#F7DA8C" center="#DFAA49" size={26} />
-            <MiniFlowerSVG color="#F3C0C3" center="#F5D783" size={38} />
-            <MiniFlowerSVG color="#FFFDF6" center="#DFB856" size={26} />
-            <MiniFlowerSVG color="#DCCAEF" center="#F4D584" size={32} />
-            <MiniFlowerSVG color="#C6DEC0" center="#E9C86C" size={26} />
-          </div>
-
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#375236]">
-            {config.groom} &amp; {config.bride}
-          </h2>
-          <p className="mt-2 inline-flex items-center gap-1.5 text-base text-[#5E785B]">
-            Made with love &amp; blossoms
-            <Icon name="heart" className="h-4 w-4 text-[#DF9499]" />
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 px-4">
-            <button
-              type="button"
-              onClick={triggerShower}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D4E3CC] bg-[#FFFDF8]/90 px-5 py-2 text-sm font-semibold text-[#4B6948] shadow-sm transition hover:bg-[#EAF3E5] cursor-pointer"
-            >
-              <Icon name="sparkle" className="h-4 w-4 text-[#C69B46]" />
-              Flower Shower
-            </button>
-            <button
-              type="button"
-              onClick={handleReplayRibbon}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E2D2AA] bg-[#FFFBF0]/90 px-5 py-2 text-sm font-semibold text-[#7A612B] shadow-sm transition hover:bg-[#F9F0D3] cursor-pointer"
-            >
-              Replay Ribbon Opening
-            </button>
-          </div>
-
-          <div className="pointer-events-none mt-8 opacity-90 rotate-180">
-            <FloralToran />
-          </div>
-        </footer>
+        {/* ---------- 6. GRAND YELLOW HERITAGE VILLA FOOTER ---------- */}
+        <GrandVillaFooter onReplay={handleReplay} onBurst={triggerCelebration} />
       </main>
-
-      {/* Lightbox Modal when a real couple photo is clicked */}
-      {activePhoto && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#233222]/55 p-4 backdrop-blur-sm"
-          onClick={() => setActivePhoto(null)}
-        >
-          <div
-            className="relative max-w-lg w-full rounded-3xl border border-[#DCE8D5] bg-[#FFFDF8] p-3 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setActivePhoto(null)}
-              aria-label="Close photo"
-              className="absolute right-5 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#FFFDF8]/90 text-[#3F593D] shadow"
-            >
-              <Icon name="close" className="h-5 w-5" />
-            </button>
-            <img
-              src={activePhoto.src}
-              alt={activePhoto.caption}
-              className="max-h-[75vh] w-full rounded-2xl object-cover"
-            />
-            <p className="py-3 text-center text-base font-medium text-[#425B40]">
-              {activePhoto.caption}
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
